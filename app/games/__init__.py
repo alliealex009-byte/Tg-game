@@ -36,7 +36,7 @@ import importlib  # noqa: E402
 import os  # noqa: E402
 
 _WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "webapp")
-for _grp in ("boards", "cards", "dice", "party", "action", "arena", "arena2", "arena3", "sport", "sport2"):
+for _grp in ("boards", "cards", "dice", "party", "action", "arena", "arena2", "arena3", "sport", "sport2", "showdown"):
     # a group is only offered once its mini-app renderer exists (stub files are < 500 bytes)
     _js = os.path.join(_WEB, f"g_{_grp}.js")
     if not os.path.exists(_js) or os.path.getsize(_js) < 500:
@@ -60,8 +60,6 @@ FEATURED = [
     "ludo", "uno", "carrom", "chess", "snakes", "checkers", "connect4", "tictactoe", "dominoes", "battleship",
     "dots", "hangman", "bingo", "teenpatti", "mafia", "scribble", "trivia", "tank", "race", "memory", "crazy8", "cricket", "bluff", "coinduel", "diceduel",
 ]
-LISTED = (
-    dict(GAME_INFO)
-    if os.environ.get("SHOW_ALL_GAMES", "").strip().lower() in ("1", "true", "yes")
-    else {k: GAME_INFO[k] for k in FEATURED if k in GAME_INFO}
-)
+# Every built game is listed (featured ones first). Set CURATED_GAMES=1 to show only the FEATURED classics again.
+_rest = [k for k in GAME_INFO if k not in FEATURED]
+LISTED = {k: GAME_INFO[k] for k in (FEATURED if os.environ.get("CURATED_GAMES", "").strip().lower() in ("1", "true", "yes") else FEATURED + _rest) if k in GAME_INFO}
