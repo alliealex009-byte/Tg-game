@@ -9,6 +9,7 @@ import contextlib
 import html
 import logging
 import os
+from urllib.parse import quote
 
 from aiogram import Bot, BaseMiddleware, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
@@ -29,7 +30,8 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from . import broadcast, safety, welcome
+from . import broadcast, safety, scribble_feed, welcome
+from .auth import make_game_token
 from .games import GAME_INFO, LISTED
 from .games.base import GameError
 from .verify import Verifier
@@ -37,8 +39,8 @@ from .verify import Verifier
 log = logging.getLogger("bot")
 
 PLAY_CMDS = {info["cmd"]: key for key, info in GAME_INFO.items()}  # e.g. {"playludo": "ludo", ...}
-CATS = ["Board", "Cards", "Party", "Casino", "Brain", "Action", "Classic"]
-CAT_EMOJI = {"Action": "💥", "Board": "♟", "Cards": "🃏", "Party": "🎭", "Casino": "🎰", "Brain": "🧠", "Classic": "🎲"}
+CATS = ["Board", "Cards", "Party", "Casino", "Brain", "Action", "Sports", "Classic"]
+CAT_EMOJI = {"Action": "💥", "Board": "♟", "Cards": "🃏", "Party": "🎭", "Casino": "🎰", "Brain": "🧠", "Sports": "⚽", "Classic": "🎲"}
 COVERS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "covers")
 BANNER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "banner.png")
 
@@ -93,9 +95,12 @@ ARCADE = [  # solo games that pay coins; also playable from groups (the group sh
     ("stack", "🏗️", "Stack Tower"), ("roadrush", "🏎️", "Road Rush"), ("mole", "🔨", "Whack-a-Mole"),
     ("cricketblitz", "🏏", "Cricket Blitz"), ("ponyrush", "🐎", "Pony Rush"), ("panipuri", "🥟", "Pani Puri Rush"), ("memoflip", "🧠", "Memo Flip"),
     ("railrunner", "🚆", "Rail Runner"), ("bubbleshot", "🫧", "Bubble Shooter"), ("blockdrop", "🧩", "Block Drop"), ("hoopshot", "🏀", "Hoop Shot"),
+    ("siege", "🎯", "Slingshot Siege"), ("hillcycle", "🚴", "Hill Cycle"),
+    ("plinko", "🔮", "Plinko Drop"), ("airhockey", "🏒", "Air Hockey"), ("minigolf", "⛳", "Mini Golf"),
+    ("pool", "🎱", "Pocket Pool"), ("pinball", "📍", "Neon Pinball"), ("lander", "🚀", "Lunar Lander"), ("runner3d", "🏃", "Neon Runner"), ("fruitslash", "🍉", "Fruit Slash"), ("match3", "💎", "Gem Match"), ("foxdash", "🦊", "Fox Dash"), ("slingsquad", "🎯", "Sling Squad"), ("skyhop", "🪂", "Sky Hopper"), ("zigzag", "⚡", "Zigzag Dash"), ("archery", "🏹", "Archery Master"), ("colorgate", "🎨", "Color Gate"), ("highway", "🏎", "Highway Racer"),
 ]
 ARCADE_KEYS = {k for k, _, _ in ARCADE}
-GROUP_COMMANDS_EXTRA = [BotCommand(command="arcade", description="🕹 Arcade games - earn coins")]
+GROUP_COMMANDS_EXTRA = [BotCommand(command="arcade", description="🕹 Arcade games - earn coins"), BotCommand(command="gamehub", description="🎮 Play inside this chat")]
 
 ADD_RIGHTS = "delete_messages+invite_users+pin_messages+restrict_members"
 
@@ -116,7 +121,7 @@ def ctype(chat) -> str:
 
 
 def games_list(cat: str | None = None) -> str:
-    out = []
+    out = [] if cat else [f"🎮 <b>{len(LISTED) + len(ARCADE)} games</b>: 🕹 {len(ARCADE)} arcade + 👥 {len(LISTED)} multiplayer", ""]
     for c in CATS:
         if cat and c != cat:
             continue
@@ -218,6 +223,23 @@ def build(settings, db, rooms):
             return Btn(text=label, web_app=WebAppInfo(url=f"{settings.webapp_url}?room={code}"))
         return Btn(text=label, url=f"https://t.me/{ctx['username']}?start=join_{code}")  # groups can't use web_app buttons
 
+    def room_link(code: str):
+        """Link a friend can tap to land in this room (Mini App link when available, else bot deep link)."""
+        return app_link(code) or (f"https://t.me/{ctx['username']}?start=join_{code}" if ctx.get("username") else None)
+
+    def room_kb(code: str, private: bool, label: str, title: str = ""):
+        """Join button + a Share button that opens Telegram's share sheet with the room link."""
+        rows = [[join_btn(code, private, label)]]
+        link = room_link(code)
+        if link:
+            txt = f"Join my {title} game on GAMELY! Room {code}" if title else f"Join my game on GAMELY! Room {code}"
+            rows.append([Btn(text="📤 Invite friends", url="https://t.me/share/url?url=" + quote(link, safe="") + "&text=" + quote(txt))])
+        return Kb(inline_keyboard=rows)
+
+    def link_line(code: str) -> str:
+        link = room_link(code)
+        return f"\n\n🔗 Invite link: {link}" if link else ""
+
     def hub_btn(label="🎮 Play Now"):
         link = app_link()
         return Btn(text=label, url=link) if link else Btn(text=label, web_app=WebAppInfo(url=settings.webapp_url))
@@ -252,7 +274,7 @@ def build(settings, db, rooms):
     def welcome_text(u) -> str:
         return (
             f"✨ <b>Welcome, {esc(u['name'])}!</b> ✨\n\n"
-            f"🎮 <b>{len(LISTED)} multiplayer games</b> — Ludo, Chess, UNO, Teen Patti, Mafia, Carrom and more, "
+            f"🎮 <b>{len(LISTED) + len(ARCADE)} games in total</b>: {len(ARCADE)} arcade + {len(LISTED)} multiplayer — Ludo, Chess, UNO, Teen Patti, Mafia, Carrom and more, "
             "played live with friends right inside Telegram.\n\n"
             f"💰 Balance: <b>{u['coins']}</b> coins   🏆 Wins: <b>{u['wins']}</b>\n\n"
             "👇 Tap <b>PLAY NOW</b>, or add me to a group and send /games\n\n"
@@ -373,10 +395,12 @@ def build(settings, db, rooms):
         await bot.send_message(
             cb.message.chat.id,
             f"{i['emoji']} <b>{i['title']}</b> — room <code>{room.code}</code>\n"
-            f"Players: {players_txt(i)} · Free game\n\nTap <b>Join</b> to open it. Share the room code with friends, or add computer players inside.",
-            reply_markup=Kb(inline_keyboard=[[join_btn(room.code, cb.message.chat.type == ChatType.PRIVATE, f"🎮 Join {i['title']}")]]),
+            f"Players: {players_txt(i)} · Free game\n\nTap <b>Join</b> to open it, or tap <b>Invite friends</b> to send them the link. You can also add computer players inside."
+            + link_line(room.code),
+            reply_markup=room_kb(room.code, cb.message.chat.type == ChatType.PRIVATE, f"🎮 Join {i['title']}", i["title"]),
         )
         note_room(cb.message.chat.id, room.code)
+        feed_scribble(room, cb.message.chat)
 
     def profile_text(uid: int) -> str:
         u = db.get_user(uid)
@@ -494,14 +518,25 @@ def build(settings, db, rooms):
             f"👤 Host : {esc(u['name'])}\n"
             f"👥 Players : 0/{info['max']}\n"
             f"💰 Bet : {bet if bet else 'Free'}\n\n"
-            "Tap the button below to join!"
+            "Tap the button below to join, or share the link!" + link_line(room.code)
         )
         try:
-            await m.reply(text, reply_markup=Kb(inline_keyboard=[[join_btn(room.code, private, f"🎮 Join {info['title']}")]]))
+            await m.reply(text, reply_markup=room_kb(room.code, private, f"🎮 Join {info['title']}", info["title"]))
         except Exception:
             log.exception("join button rejected, sending a plain link instead")
             await m.reply(text + f"\n\n👉 https://t.me/{ctx['username']}?start=join_{room.code}", reply_markup=None)
+        feed_scribble(room, m.chat)
         note_room(m.chat.id, room.code)
+
+    feeds: set = set()
+
+    def feed_scribble(room, chat) -> None:
+        """Scribble started from a group: mirror the drawing into that chat as a live photo."""
+        if room.game_type != "scribble" or chat.type not in (ChatType.GROUP, ChatType.SUPERGROUP):
+            return
+        t = asyncio.create_task(scribble_feed.run(bot, room, chat.id))
+        feeds.add(t)
+        t.add_done_callback(feeds.discard)
 
     def note_room(chat_id: int, code: str):
         lst = chat_rooms.setdefault(chat_id, [])
@@ -543,10 +578,11 @@ def build(settings, db, rooms):
         private = cb.message.chat.type == ChatType.PRIVATE
         await cb.message.answer(
             f"{i['emoji']} <b>{i['title']} - New Game</b>\n\n🔗 Room : <code>{room.code}</code>\n👤 Host : {esc(u['name'])}\n"
-            f"👥 Players : {players_txt(i)}\n\nTap the button below to join!",
-            reply_markup=Kb(inline_keyboard=[[join_btn(room.code, private, f"🎮 Join {i['title']}")]]),
+            f"👥 Players : {players_txt(i)}\n\nTap the button below to join, or share the link!" + link_line(room.code),
+            reply_markup=room_kb(room.code, private, f"🎮 Join {i['title']}", i["title"]),
         )
         note_room(cb.message.chat.id, room.code)
+        feed_scribble(room, cb.message.chat)
 
     def arcade_kb(private: bool, chat_id=None):
         rows, row = [], []
@@ -611,6 +647,28 @@ def build(settings, db, rooms):
         await m.answer("🕹 <b>Arcade</b> - solo games that pay coins. Everyone in the group can play; compare scores with /top\n\n"
                        f"Quick commands: {names}" + promo(),
                        reply_markup=arcade_kb(m.chat.type == ChatType.PRIVATE, m.chat.id))
+
+    @r.message(Command("gamehub"))
+    async def gamehub_cmd(m: Message):
+        """Telegram-native game: plays in a window over the chat itself (needs one BotFather /newgame)."""
+        if not settings.game_short_name:
+            return await m.answer("🎮 In-chat play isn't switched on yet. The owner can enable it with BotFather <code>/newgame</code> "
+                                  "and the <code>GAME_SHORT_NAME</code> setting. Meanwhile use /play or /arcade.")
+        from aiogram.types import CallbackGame
+        try:
+            await bot.send_game(m.chat.id, settings.game_short_name,
+                                reply_markup=Kb(inline_keyboard=[[Btn(text="🎮 Play inside the chat", callback_game=CallbackGame())]]))
+        except Exception:
+            log.exception("send_game failed (is GAME_SHORT_NAME registered with BotFather /newgame?)")
+            await m.answer("Couldn't start the in-chat game — ask the owner to check the BotFather /newgame short name.")
+
+    @r.callback_query(lambda cb: bool(getattr(cb, "game_short_name", None)))
+    async def cb_game_play(cb: CallbackQuery):
+        u = ensure_user(cb.from_user)
+        tok = make_game_token(u["id"], u["name"], settings.bot_token)
+        gid = cb.message.chat.id if cb.message is not None and cb.message.chat.type != ChatType.PRIVATE else None
+        url = f"{settings.webapp_url}/?gt={tok}" + (f"&g={gid}" if gid else "")
+        await cb.answer(url=url)
 
     @r.callback_query(F.data == "gp_arc")
     async def cb_group_arcade(cb: CallbackQuery):

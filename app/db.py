@@ -52,6 +52,7 @@ class DB:
         self.c.execute("PRAGMA synchronous=NORMAL")
         self.c.executescript(SCHEMA)
         self._migrate()
+        self.on_match = None   # optional hook(uid, won) set by the server for progression
         self.starting_coins = starting_coins
         self.daily_bonus = daily_bonus
 
@@ -70,6 +71,7 @@ class DB:
             ("farm", "TEXT"),
             ("arc_day", "TEXT"),
             ("arc_earned", "INTEGER NOT NULL DEFAULT 0"),
+            ("xp", "INTEGER NOT NULL DEFAULT 0"),
         ):
             if name not in cols:
                 self.c.execute(f"ALTER TABLE users ADD COLUMN {name} {ddl}")
@@ -269,6 +271,17 @@ class DB:
             "INSERT INTO matches(game,room,bet,players,winner,prize,ts) VALUES(?,?,?,?,?,?,?)",
             (game, room, bet, json.dumps(list(human_uids)), winner, prize, time.time()),
         )
+        self._notify_match(list(human_uids), set(winners if winners else ([winner] if winner else [])))
+
+    def _notify_match(self, uids, winners):
+        if not self.on_match:
+            return
+        for u in uids:
+            if u and u > 0:
+                try:
+                    self.on_match(u, u in winners)
+                except Exception:
+                    pass
 
     def leaderboard(self, limit: int = 20):
         rows = self.c.execute(

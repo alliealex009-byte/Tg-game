@@ -34,6 +34,9 @@ settings = load_settings()
 db = DB(settings.db_path, settings.starting_coins, settings.daily_bonus)
 rooms = RoomManager(db, settings)
 arcade = Arcade(db)
+from .progress import Progress  # noqa: E402
+progress = Progress(db)
+db.on_match = progress.on_match
 idle = Idle(arcade)
 WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "webapp")
 BETS = [0, 50, 100, 500, 1000]
@@ -266,6 +269,19 @@ def arc_call(fn, *a):
         raise HTTPException(400, str(e))
 
 
+@app.post("/api/missions")
+async def missions(request: Request):
+    u = auth_user(request)
+    return progress.state(u["id"])
+
+
+@app.post("/api/missions/claim")
+async def missions_claim(request: Request):
+    u, d = auth_user(request), await body(request)
+    res = arc_call(progress.claim, u["id"], d.get("id"))
+    return {**res, **progress.state(u["id"])}
+
+
 @app.post("/api/arcade/start")
 async def arcade_start(request: Request):
     u, d = auth_user(request), await body(request)
@@ -316,6 +332,10 @@ async def announce_score(gid: int, u: dict, game, score: int):
 async def arcade_claim(request: Request):
     u, d = auth_user(request), await body(request)
     res = arc_call(arcade.claim, u["id"], d.get("game"), d.get("score"))
+    try:
+        res["progress"] = progress.on_arcade(u["id"], d.get("game"), res["score"])
+    except Exception:
+        log.debug("progress failed", exc_info=True)
     gid = d.get("gid")
     if isinstance(gid, int) and not isinstance(gid, bool) and gid < 0:       # played from a group: count it on that group's board
         try:
