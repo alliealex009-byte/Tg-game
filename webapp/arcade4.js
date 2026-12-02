@@ -10,12 +10,12 @@
   function run(key, title, W, H, setup) {
     return async function () {
       const g = A.canvasGame(title, key, W, H);
-      try { await A.post("/api/arcade/start", { game: key }); } catch (e) { return HUB.toast(e.message); }
+      if (!A.showdown) { try { await A.post("/api/arcade/start", { game: key }); } catch (e) { return HUB.toast(e.message); } }
       const { c, ctx, w, h } = g;
       const fx = [], S = { shake: 0, over: false, t: 0 };
       const burst = (x, y, col, n, sp) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(0.3, 1) * (sp || 120); fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, col, r: rnd(1.5, 3.5) }); } };
       const finish = (score) => { if (S.over) return; S.over = true; setTimeout(() => A.claim(key, Math.max(0, Math.floor(score)), g.box), 650); };
-      const api = { w, h, hud: (t) => { g.hud.textContent = t; }, burst, finish, S, sfx, tone, shake: (n) => { S.shake = n; } };
+      const api = { live: (n) => { const sd = A.showdown; if (sd) sd.live(n); }, w, h, hud: (t) => { g.hud.textContent = t; }, burst, finish, S, sfx, tone, shake: (n) => { S.shake = n; } };
       const game = setup(api);
       const pos = (ev) => { const r = c.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev; return [t.clientX - r.left, t.clientY - r.top]; };
       c.addEventListener("pointerdown", (ev) => { const [x, y] = pos(ev); game.down && game.down(x, y); });
@@ -238,14 +238,14 @@
     // reuse the harness from the first batch through a tiny local copy
     return async function () {
       const g = A.canvasGame(title, key, W, H);
-      try { await A.post("/api/arcade/start", { game: key }); } catch (e) { return HUB.toast(e.message); }
+      if (!A.showdown) { try { await A.post("/api/arcade/start", { game: key }); } catch (e) { return HUB.toast(e.message); } }
       const { c, ctx, w, h } = g, fx = [], S = { shake: 0, over: false, t: 0 };
       const burst = (x, y, col, n, sp) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(0.3, 1) * (sp || 120); fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, col, r: rnd(1.5, 3.5) }); } };
-      const finish = (score) => { if (S.over) return; S.over = true; setTimeout(() => A.claim(key, Math.max(0, Math.floor(score)), g.box), 700); };
-      const api = { w, h, hud: (t) => { g.hud.textContent = t; }, burst, finish, S, sfx, tone, shake: (n) => { S.shake = n; }, box: g.box };
+      const finish = (score) => { if (S.over) return; S.over = true; const sd = A.showdown; setTimeout(() => (sd ? sd.done(Math.max(0, Math.floor(score))) : A.claim(key, Math.max(0, Math.floor(score)), g.box)), sd ? 1100 : 700); };
+      const api = { live: (n) => { const sd = A.showdown; if (sd) sd.live(n); }, w, h, hud: (t) => { g.hud.textContent = t; }, burst, finish, S, sfx, tone, shake: (n) => { S.shake = n; }, box: g.box };
       const game = setup(api);
       const pos = (ev) => { const r = c.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev; return [t.clientX - r.left, t.clientY - r.top]; };
-      c.addEventListener("pointerdown", (ev) => { const [x, y] = pos(ev); game.down && game.down(x, y); });
+      c.addEventListener("pointerdown", (ev) => { try { c.setPointerCapture(ev.pointerId); } catch (e) { /* not supported */ } const [x, y] = pos(ev); game.down && game.down(x, y); });
       c.addEventListener("pointermove", (ev) => { const [x, y] = pos(ev); game.move && game.move(x, y); });
       c.addEventListener("pointerup", (ev) => { const [x, y] = pos(ev); game.up && game.up(x, y); });
       c.addEventListener("touchmove", (ev) => ev.preventDefault(), { passive: false });

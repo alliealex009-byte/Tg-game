@@ -111,6 +111,6 @@
 .gc-pcard:not(:last-child){opacity:.55}
 .gc-pcard:not(:last-child) .gc-card{filter:brightness(.8)}
 .gc-pile.glow-red::before,.gc-pile.glow-green::before,.gc-pile.glow-blue::before,.gc-pile.glow-yellow::before{z-index:0}
-.gc-fan.uno .gc-slot{margin-right:var(--ov)}
+.gc-fan{justify-content:safe center}.gc-fan .gc-slot,.gc-fan .gc-slot:last-child{margin-right:0}.gc-fan .gc-slot:first-child{margin-left:0}
 .gc-fan .gc-slot.no{pointer-events:none}
 .gc-fan .gc-slot.can{z-index:calc(40 + var(--i,0))!important}

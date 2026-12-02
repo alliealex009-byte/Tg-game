@@ -171,15 +171,21 @@
   HUB.UI.bluff = { build: buildBluff, apply: applyBluff };
 
   /* ================================ COIN FLIP / DICE DUEL (betting) ================================ */
-  const DIE = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const dieHTML = (n) => `<div class="du-face">${Array.from({ length: 9 }, (_, i) => `<i class="${(PIPS[n] || []).includes(i) ? "on" : ""}"></i>`).join("")}</div>`;
+  const tick = (n, win) => Array.from({ length: win }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("");
   function buildDuel(kind) {
     return function (s) {
-      K().newUI(kind, s, { lastSeq: 0, myPick: null, busy: false });
+      K().newUI(kind, s, { lastSeq: 0, myPick: null, busy: false, hist: [], streak: 0 });
       const coin = kind === "coinduel";
-      K().shell(s, `<div class="du-box"><div class="du-round" id="duround"></div>
-        <div class="du-stage" id="dustage">${coin ? '<div class="du-coin" id="ducoin"><b>H</b></div><div class="du-coin two" id="ducoin2"><b>T</b></div>' : '<div class="du-die" id="dudie1">🎲</div><div class="du-vs">VS</div><div class="du-die" id="dudie2">🎲</div>'}</div>
+      K().shell(s, `<div class="du-box ${coin ? "du-c" : "du-d"}"><div class="du-round" id="duround"></div>
+        <div class="du-score" id="duscore"></div>
+        <div class="du-stage" id="dustage">${coin
+          ? '<div class="du-halo" id="duhalo"></div><div class="du-coinwrap"><div class="du-coin3d" id="ducoin"><div class="du-side h"><b>H</b></div><div class="du-side t"><b>T</b></div></div></div><div class="du-shadow" id="dushadow"></div>'
+          : '<div class="du-dwrap"><div class="du-who" id="duwho1"></div><div class="du-die" id="dudie1">' + dieHTML(1) + '</div></div><div class="du-vs">VS</div><div class="du-dwrap"><div class="du-who" id="duwho2"></div><div class="du-die" id="dudie2">' + dieHTML(6) + '</div></div>'}</div>
         <div class="du-msg" id="dumsg"></div>
-        <div class="du-pad" id="dupad">${coin ? '<button data-s="heads">🪙<b>HEADS</b></button><button data-s="tails">🪙<b>TAILS</b></button>' : '<button data-r="1" class="roll">🎲<b>ROLL</b></button>'}</div></div>`);
+        <div class="du-pad" id="dupad">${coin ? '<button data-s="heads"><span class="du-mini h">H</span><b>HEADS</b></button><button data-s="tails"><span class="du-mini t">T</span><b>TAILS</b></button>' : '<button data-r="1" class="roll">🎲<b>ROLL THE DICE</b></button>'}</div>
+        <div class="du-hist" id="duhist"></div></div>`);
       $("#dupad").onclick = (e) => {
         const b = e.target.closest("button"), s2 = room(), ui = HUB.S.ui;
         if (!b || b.disabled || ui.busy || !playing(s2) || s2.status !== "playing" || s2.game.picked[s2.you]) return;
@@ -190,47 +196,64 @@
       };
     };
   }
+  const setCoin = (c, face) => { c.style.transform = `rotateX(${face === "tails" ? 180 : 0}deg)`; };
   async function duelReveal(s, lr, coin) {
     const ui = HUB.S.ui; ui.busy = true;
     const ids = s.game.players.map((p) => p.uid), me = ids.includes(s.you);
     const mine = me ? s.you : ids[0], other = ids.find((u) => u !== mine);
-    const msg = $("#dumsg");
+    const msg = $("#dumsg"); msg.classList.remove("pulse");
     msg.textContent = coin ? "Flipping…" : "Rolling…";
     if (coin) {
-      const c = $("#ducoin");
-      c.querySelector("b").textContent = "?";
-      anim(c, [{ transform: "translateY(0) rotateY(0)" }, { transform: "translateY(-120px) rotateY(900deg)" }, { transform: "translateY(0) rotateY(1800deg)" }], { duration: 1100, easing: "ease-out" });
-      for (let i = 0; i < 5; i++) { tone(500 + i * 70, 0.06, "triangle", 0.1); await sleep(200); }
-      c.querySelector("b").textContent = lr.coin === "heads" ? "H" : "T"; c.classList.toggle("tails", lr.coin === "tails");
-      sfx("hit");
+      const c = $("#ducoin"), sh = $("#dushadow"), halo = $("#duhalo");
+      const end = lr.coin === "tails" ? 180 : 0, turns = 360 * 5 + end;
+      anim(c, [{ transform: "translateY(0) rotateX(0deg) scale(1)" }, { transform: `translateY(-150px) rotateX(${turns / 2}deg) scale(1.25)`, offset: .5 }, { transform: `translateY(0) rotateX(${turns}deg) scale(1)` }], { duration: 1300, easing: "cubic-bezier(.3,.1,.4,1)" });
+      anim(sh, [{ transform: "scale(1)", opacity: .5 }, { transform: "scale(.5)", opacity: .2, offset: .5 }, { transform: "scale(1)", opacity: .5 }], { duration: 1300 });
+      for (let i = 0; i < 9; i++) { tone(420 + i * 55, 0.05, "triangle", 0.1); await sleep(140); }
+      setCoin(c, lr.coin); sfx("hit"); halo.classList.add("on");
       msg.textContent = `It's ${lr.coin.toUpperCase()}! You called ${lr.picks[mine]}, ${nm(s, other)} called ${lr.picks[other]}.`;
+      ui.hist.push({ t: lr.coin === "heads" ? "H" : "T", c: lr.coin });
     } else {
       const d1 = $("#dudie1"), d2 = $("#dudie2");
-      for (let i = 0; i < 8; i++) {
-        d1.textContent = DIE[1 + Math.floor(Math.random() * 6)]; d2.textContent = DIE[1 + Math.floor(Math.random() * 6)];
-        anim(d1, [{ transform: "rotate(-25deg)" }, { transform: "rotate(25deg)" }], { duration: 110 }); anim(d2, [{ transform: "rotate(25deg)" }, { transform: "rotate(-25deg)" }], { duration: 110 });
-        tone(280 + i * 30, 0.05, "square", 0.08); await sleep(120);
+      for (let i = 0; i < 9; i++) {
+        d1.innerHTML = dieHTML(1 + Math.floor(Math.random() * 6)); d2.innerHTML = dieHTML(1 + Math.floor(Math.random() * 6));
+        const r = (i % 2 ? 1 : -1) * (20 + i * 6);
+        anim(d1, [{ transform: `rotate(${-r}deg) translateY(0)` }, { transform: `rotate(${r}deg) translateY(-22px)` }, { transform: "rotate(0) translateY(0)" }], { duration: 130 });
+        anim(d2, [{ transform: `rotate(${r}deg) translateY(0)` }, { transform: `rotate(${-r}deg) translateY(-22px)` }, { transform: "rotate(0) translateY(0)" }], { duration: 130 });
+        tone(260 + i * 28, 0.05, "square", 0.08); await sleep(130);
       }
-      d1.textContent = DIE[lr.dice[mine]]; d2.textContent = DIE[lr.dice[other]];
-      anim(d1, [{ transform: "scale(1.5)" }, { transform: "none" }], { duration: 300 }); anim(d2, [{ transform: "scale(1.5)" }, { transform: "none" }], { duration: 300 });
-      sfx("hit");
+      d1.innerHTML = dieHTML(lr.dice[mine]); d2.innerHTML = dieHTML(lr.dice[other]);
+      anim(d1, [{ transform: "scale(1.45)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,1.6,.4,1)" }); anim(d2, [{ transform: "scale(1.45)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,1.6,.4,1)" });
+      d1.classList.toggle("won", lr.winner === mine); d2.classList.toggle("won", lr.winner === other); sfx("hit");
+      ui.hist.push({ t: `${lr.dice[mine]}-${lr.dice[other]}`, c: lr.winner == null ? "tie" : lr.winner === mine ? "w" : "l" });
     }
-    const v = lr.winner == null ? "🤝 Tie — go again" : lr.winner === s.you ? "🎉 You win the round!" : (me ? nm(s, lr.winner) + " wins the round" : nm(s, lr.winner) + " wins the round");
+    ui.hist = ui.hist.slice(-10);
+    const v = lr.winner == null ? "🤝 Tie — go again" : lr.winner === s.you ? "🎉 You win the round!" : nm(s, lr.winner) + " wins the round";
     msg.textContent += " " + v; msg.classList.add("pulse");
-    if (lr.winner === s.you) { sfx("win"); HUB.haptic("success"); }
-    await sleep(1500); msg.classList.remove("pulse"); ui.busy = false;
+    if (lr.winner === s.you) { sfx("win"); HUB.haptic("success"); if (HUB.confetti) HUB.confetti(30); } else if (lr.winner != null && me) { sfx("bad"); }
+    renderHist();
+    await sleep(1700); msg.classList.remove("pulse"); ui.busy = false;
+    const h = $("#duhalo"); if (h) h.classList.remove("on");
     document.querySelectorAll("#dupad button").forEach((x) => x.classList.remove("sel"));
+    document.querySelectorAll(".du-die").forEach((x) => x.classList.remove("won"));
+    const s2 = room(); if (s2) HUB.UI[s2.game.kind].apply(s2);
+  }
+  function renderHist() {
+    const ui = HUB.S.ui, el = $("#duhist"); if (!el) return;
+    el.innerHTML = ui.hist.length ? "<span>History</span>" + ui.hist.map((h) => `<i class="${h.c}">${esc(h.t)}</i>`).join("") : "";
   }
   function applyDuel(coin) {
     return function (s) {
       const ui = HUB.S.ui, g = s.game, lr = g.last_round, me = playing(s);
       $("#duround").textContent = `Round ${Math.min(g.round, 9)} · first to ${g.win_score} wins`;
-      if (ui.first) { ui.first = false; if (lr) ui.lastSeq = lr.seq; }
+      $("#duscore").innerHTML = g.players.map((p) => `<div class="du-p ${p.uid === s.you ? "me" : ""}"><b>${esc(nm(s, p.uid)).slice(0, 10)}</b><span class="du-tk">${tick(p.score, g.win_score)}</span>${g.picked[p.uid] && !ui.busy ? '<em>🔒 locked</em>' : ""}</div>`).join("");
+      if (ui.first) { ui.first = false; if (lr) ui.lastSeq = lr.seq; if (coin && lr) setCoin($("#ducoin"), lr.coin); }
       else if (lr && lr.seq > ui.lastSeq) { ui.lastSeq = lr.seq; duelReveal(s, lr, coin); }
+      if (!coin) { const ids = g.players.map((p) => p.uid), mine = ids.includes(s.you) ? s.you : ids[0]; const o = ids.find((u) => u !== mine); const a = $("#duwho1"), b = $("#duwho2"); if (a) { a.textContent = mine === s.you ? "You" : nm(s, mine); b.textContent = nm(s, o); } }
       const ok = me && s.status === "playing" && !g.picked[s.you];
       if (ok && !ui.busy) { $("#dumsg").textContent = coin ? "Call it: heads or tails?" : "Tap ROLL — highest die wins the round!"; }
-      document.querySelectorAll("#dupad button").forEach((b) => { b.disabled = !ok; });
+      document.querySelectorAll("#dupad button").forEach((b) => { b.disabled = !ok || ui.busy; });
       $("#dupad").classList.toggle("hidden", !me);
+      renderHist();
       K().updateBar(ui, s, (uid) => ({ score: g.players.find((p) => p.uid === uid).score + "/" + g.win_score }));
       K().setHint(me ? "Server-side flip: nobody can cheat" : "👀 Watching the duel");
     };

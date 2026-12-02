@@ -76,3 +76,9 @@
 .ta-pad button,.ta-pad span{height:48px}
 .ta-pad button{border-radius:12px;border:0;background:rgba(255,255,255,.12);color:inherit;font-size:20px;font-weight:800}
 .ta-pad button.hit{background:#ea4335}.ta-pad button.tp{background:#7e57c2}.ta-pad button:disabled{opacity:.35}
+.sd{gap:12px}.sd-time{font-size:26px;font-weight:900}
+.sd-board{width:100%;display:flex;flex-direction:column;gap:8px}
+.sd-row{display:grid;grid-template-columns:26px 74px 1fr 52px 18px;gap:8px;align-items:center;font-size:13px;padding:6px 8px;border-radius:12px;background:#ffffff0d}
+.sd-row.me{outline:1px solid #7c5cff;background:#7c5cff22}.sd-rk{text-align:center}.sd-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-row b{text-align:right}.sd-row em{font-style:normal}
+.sd-play{width:100%;padding:16px;font-size:17px}.sd-note{font-size:12px;color:var(--muted);text-align:center}

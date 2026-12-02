@@ -46,6 +46,8 @@
 
   function getInitData() {
     if (tg && tg.initData) return tg.initData;
+    const gt = params.get("gt"); // Telegram in-chat Game: signed token minted by the bot
+    if (gt) return "gt:" + gt;
     const dev = params.get("dev"); // only works when the server runs with DEV_MODE=1
     if (dev) {
       let h = 0;
@@ -332,6 +334,8 @@
         <div><div class="nm">${esc(m.name)}</div><div class="un">@${esc(m.username)}</div></div>
         <div class="coins" id="coins">💰 ${m.coins}</div>
       </div>
+      <div class="totalStrip">🎮 <b>${(HUB.ARCADE_LIST || []).length + Object.values(cfg.games).filter((g) => !g.hidden).length} games</b><span>🕹 ${(HUB.ARCADE_LIST || []).length} Arcade</span><span>👥 ${Object.values(cfg.games).filter((g) => !g.hidden).length} Multiplayer</span></div>
+      <div class="card progCard" id="progCard"><div class="lvT" style="opacity:.6">Loading your progress…</div></div>
       <div class="arcHero" id="arcHero">
         <div class="ah-top"><div><div class="ah-t">🕹 ARCADE</div><div class="ah-s">${(HUB.ARCADE_LIST || []).length} games · earn coins · beat your group</div></div><button class="ah-all" id="h-arcade">See all ▸</button></div>
         <div class="ah-strip">${[...(HUB.ARCADE_LIST || [])].sort((a, b) => ((HUB.ARCADE_NEW || new Set()).has(b.k) ? 1 : 0) - ((HUB.ARCADE_NEW || new Set()).has(a.k) ? 1 : 0)).slice(0, 14).map((a) => `<button class="ah-tile" data-ak="${a.k}" style="background:${HUB.tileBg(a.k)}">${(HUB.ARCADE_NEW || new Set()).has(a.k) ? '<em class="anew">NEW</em>' : ""}<span>${a.e}</span><b>${esc(a.t)}</b></button>`).join("")}</div>
@@ -355,6 +359,7 @@
       <div class="credits">🎮 <b>GAMELY</b> · Game Hub Bot<br>👑 Owner: ${esc(cfg.owner.name)} (<a href="https://t.me/${esc(cfg.owner.username)}">@${esc(cfg.owner.username)}</a>)<br>🤖 Sister bot: <a href="https://t.me/${esc(cfg.sister)}">@${esc(cfg.sister)}</a><br><span style="opacity:.6">v${esc(cfg.version || "")}</span></div>
     </div>`;
     const root = $("#screen-home");
+    if (HUB.loadProgress) HUB.loadProgress();
     root.querySelectorAll(".chip[data-bet]").forEach((c) => c.addEventListener("click", () => {
       S.bet = +c.dataset.bet;
       root.querySelectorAll(".chip[data-bet]").forEach((x) => x.classList.toggle("on", x === c));
@@ -836,7 +841,7 @@
     } catch (e) { return fatal(e.message || "Could not connect to the server"); }
 
     const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || params.get("room") || params.get("startapp") || "";
-    const am = /^arc_([a-z]+)(?:_n(\d+))?$/.exec(sp);
+    const am = /^arc_([a-z0-9]+)(?:_n(\d+))?$/.exec(sp);
     const arc = params.get("arcade") || (am ? am[1] : "");
     const gq = params.get("g") || (am && am[2] ? "-" + am[2] : "");
     if (/^-\d+$/.test(gq)) S.gid = parseInt(gq, 10);

@@ -111,6 +111,7 @@
   }
   function closeOverlay() {
     const o = $("#xscreen"); if (o) o.remove();
+    if (HUB.arc) HUB.arc.showdown = null;
     if (HUB.stopArcade) HUB.stopArcade();
     if (HUB.tg && HUB.tg.BackButton && !HUB.S.room) HUB.tg.BackButton.hide();
     if (!HUB.S.room) { try { HUB.refreshHome(); } catch (e) { /* ignore */ } }
@@ -194,8 +195,26 @@
     { k: "bubbleshot", e: "🫧", t: "Bubble Shooter", d: "Aim, match 3, pop them all" },
     { k: "blockdrop", e: "🧩", t: "Block Drop", d: "Falling blocks, clear rows" },
     { k: "hoopshot", e: "🏀", t: "Hoop Shot", d: "Swipe to sink baskets" },
+    { k: "siege", e: "🎯", t: "Slingshot Siege", d: "Real physics: fling blobbies, topple the forts" },
+    { k: "hillcycle", e: "🚴", t: "Hill Cycle", d: "Cycle over hills & jumps, land flips" },
+    { k: "plinko", e: "🔮", t: "Plinko Drop", d: "Drop balls through the pegs, chase the gold slot" },
+    { k: "airhockey", e: "🏒", t: "Air Hockey", d: "Beat the CPU: fast puck physics, first to 5" },
+    { k: "minigolf", e: "⛳", t: "Mini Golf", d: "5 holes with walls and spinners" },
+    { k: "pool", e: "🎱", t: "Pocket Pool", d: "Aim with a guide line, pot balls, chain combos" },
+    { k: "pinball", e: "📍", t: "Neon Pinball", d: "Flippers, bumpers and targets" },
+    { k: "runner3d", e: "🏃", t: "Neon Runner", d: "3D endless runner, swipe to dodge" },
+    { k: "fruitslash", e: "🍉", t: "Fruit Slash", d: "Slice fruit, avoid bombs" },
+    { k: "match3", e: "💎", t: "Gem Match", d: "Match-3 levels with stars" },
+    { k: "highway", e: "🏎", t: "Highway Racer", d: "3D road, traffic and nitro" },
+    { k: "foxdash", e: "🦊", t: "Fox Dash", d: "Run, jump and stomp, platformer levels" },
+    { k: "slingsquad", e: "🎯", t: "Sling Squad", d: "Slingshot physics, 12 star levels" },
+    { k: "skyhop", e: "🪂", t: "Sky Hopper", d: "Bounce higher, spring and dodge" },
+    { k: "zigzag", e: "⚡", t: "Zigzag Dash", d: "Tap to turn, stay on the path" },
+    { k: "archery", e: "🏹", t: "Archery Master", d: "Aim, wind, bullseye" },
+    { k: "colorgate", e: "🎨", t: "Color Gate", d: "Match colours to pass" },
+    { k: "lander", e: "🚀", t: "Lunar Lander", d: "Thrust, tilt and land softly" },
   ];
-  const NEWK = new Set(["cricketblitz", "ponyrush", "panipuri", "memoflip", "railrunner", "bubbleshot", "blockdrop", "hoopshot"]);
+  const NEWK = new Set(["cricketblitz", "ponyrush", "panipuri", "memoflip", "railrunner", "bubbleshot", "blockdrop", "hoopshot", "siege", "hillcycle", "plinko", "airhockey", "minigolf", "pool", "pinball", "lander", "runner3d", "fruitslash", "match3", "highway", "foxdash", "slingsquad", "skyhop", "zigzag", "archery", "colorgate"]);
   const hue = (k) => { let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
   const tileBg = (k) => `linear-gradient(145deg,hsl(${hue(k)} 75% 52%),hsl(${(hue(k) + 40) % 360} 70% 32%))`;
   HUB.ARCADE_LIST = ARCADE; HUB.ARCADE_NEW = NEWK; HUB.tileBg = tileBg;

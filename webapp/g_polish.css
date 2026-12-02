@@ -1,0 +1,18 @@
+/* Tank Duel / Car Racing / Dominoes polish */
+.tk2,.rc2{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;max-width:460px;margin:0 auto;padding:4px}
+.tk2 canvas,.rc2 canvas{display:block;border-radius:14px;box-shadow:0 6px 22px #0007;background:#000}
+.tk2 canvas{cursor:crosshair}
+.tk2-hud{display:flex;justify-content:space-between;width:100%;font:800 13px system-ui;padding:0 6px}
+.tk2-ctl{display:flex;flex-wrap:wrap;gap:8px;width:100%;align-items:center}
+.tk2-rd{flex:1 1 140px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--card,#262626);border-radius:12px;padding:6px 8px;font:600 13px system-ui}
+.tk2-rd button{width:34px;height:34px;border-radius:10px;border:0;background:#3a3a3a;color:#fff;font:800 18px system-ui}
+.tk2-rd button:active{background:#555}
+.tk2-ctl .gx-fire{flex:1 1 100%;height:48px;font:900 17px system-ui}
+.rc2-msg{font:700 13px system-ui;text-align:center;min-height:18px;opacity:.9}
+.rc2-gears{display:flex;gap:8px;width:100%}
+.rc2-g{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:2px solid #3a3a3a;background:var(--card,#262626);color:#fff}
+.rc2-g span{font-size:26px}.rc2-g b{font:800 14px system-ui}.rc2-g small{font:600 10px system-ui;opacity:.7}
+.rc2-g.sel{border-color:#ffd24a;background:#3a3420;transform:translateY(-2px)}
+.rc2-g:disabled{opacity:.45}
+.dm-chain.dm2{padding:0;background:none;overflow:hidden;display:block;border-radius:14px;box-shadow:0 4px 16px #0006}
+.dm-chain.dm2 canvas{display:block;border-radius:14px}

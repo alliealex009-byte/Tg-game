@@ -3,7 +3,7 @@
   const HUB = window.HUB;
   const $ = (s) => document.querySelector(s);
   const games = (HUB.arcadeGames = {});
-  HUB.overlay2 = (t, h) => HUB.overlay(t, h, HUB.openArcade);
+  HUB.overlay2 = (t, h) => HUB.overlay(t, h, HUB.arc && HUB.arc.showdown ? null : HUB.openArcade);
   let raf = 0, timers = [];
   HUB.stopArcade = function () { cancelAnimationFrame(raf); timers.forEach(clearInterval); timers = []; };
   const post = (p, b) => HUB.api(p, { method: "POST", body: p === "/api/arcade/start" ? Object.assign({ gid: HUB.S.gid }, b || {}) : (b || {}) });
@@ -17,9 +17,16 @@
       if (HUB.S.me) HUB.S.me.coins = r.balance;
       if (r.coins) { HUB.sfx.win(); HUB.confetti(40); }
     } catch (e) { msg = /too short/i.test(e.message) ? "That run was too short to pay coins - play a little longer!" : e.message; }
-    box.insertAdjacentHTML("beforeend", `<div class="xres"><div class="big">Score ${score}</div><div>${HUB.esc(msg)}</div>
-      <button class="btn primary" id="again">Play again</button></div>`);
+    let best = 0, isBest = false;
+    try { best = parseInt(localStorage.getItem("best_" + game) || "0", 10) || 0; if (score > best) { isBest = score > 0; localStorage.setItem("best_" + game, String(score)); } } catch (e) { /* storage blocked */ }
+    const cfg = HUB.S.cfg || {};
+    const link = cfg.bot && cfg.app ? `https://t.me/${cfg.bot}/${cfg.app}?startapp=arc_${game}` : `${location.origin}/?arcade=${game}`;
+    const share = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(`I scored ${score} on GAMELY! Can you beat me? 🔥`);
+    box.insertAdjacentHTML("beforeend", `<div class="xres"><div class="big">Score ${score}</div>${isBest ? '<div class="newbest">🏅 New personal best!</div>' : best ? `<div>Best: ${best}</div>` : ""}<div>${HUB.esc(msg)}</div>
+      <button class="btn primary" id="again">Play again</button>
+      <button class="btn" id="chal">📤 Challenge a friend</button></div>`);
     $("#again").addEventListener("click", () => games[game]());
+    $("#chal").addEventListener("click", () => { try { HUB.tg && HUB.tg.openTelegramLink ? HUB.tg.openTelegramLink(share) : window.open(share, "_blank"); } catch (e) { window.open(share, "_blank"); } });
   }
 
   function canvasGame(title, key, W, H) {
