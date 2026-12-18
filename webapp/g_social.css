@@ -1,0 +1,41 @@
+/* Chain Reaction */
+.cr2-grid{--cols:6;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:3px;width:min(94vw,380px);padding:6px;border-radius:14px;background:#0d1020;border:3px solid var(--turn,#888);box-shadow:0 0 18px color-mix(in srgb,var(--turn,#888) 55%,transparent);transition:border-color .25s,box-shadow .25s}
+.cr2-c{aspect-ratio:1;border-radius:8px;background:#171b30;border:1px solid #2a3050;position:relative;padding:0;touch-action:manipulation}
+.cr2-c.ok{border-color:color-mix(in srgb,var(--turn,#888) 50%,#2a3050)}
+.cr2-orbs{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap;align-content:center;padding:6px}
+.cr2-orbs i{width:36%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff9,var(--oc) 55%,#0006);box-shadow:0 0 6px var(--oc);flex:none}
+.cr2-orbs.n1 i{width:46%}.cr2-orbs.n3 i:nth-child(3){margin-top:-2px}
+.cr2-c.crit .cr2-orbs{animation:cr2spin .9s linear infinite}.cr2-c.boom{animation:cr2boom .3s ease-out;z-index:2}
+@keyframes cr2spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes cr2boom{0%{transform:scale(1);background:#fff}50%{transform:scale(1.35);background:var(--oc)}100%{transform:scale(1)}}
+/* Name Place Animal Thing */
+.np-letter{font-size:64px;font-weight:900;line-height:1;width:96px;height:96px;display:flex;align-items:center;justify-content:center;border-radius:24px;background:linear-gradient(135deg,#ffd24a,#f5702a);color:#2a1a00;box-shadow:0 6px 0 #b8580a}
+.np-form{display:flex;flex-direction:column;gap:6px;width:100%}.np-form label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.np-form label span{width:84px;flex:none}.np-form input{flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;font-size:15px}
+.np-res{width:100%;display:flex;flex-direction:column;gap:6px;font-size:12px}.np-rt{font-weight:800;opacity:.85}
+.np-row{padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.05)}.np-row.me{outline:1px solid #fbbc05}
+.np-h{display:flex;justify-content:space-between;font-weight:800;margin-bottom:3px}
+.np-c{display:flex;flex-wrap:wrap;gap:4px}.np-c em{font-style:normal;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.08)}
+.np-c em i{font-style:normal;font-weight:900;margin-left:5px;opacity:.9}.np-c em.uni{background:#0a7a3a}.np-c em.dup{background:#8a6d00}.np-c em.bad{background:#7a1f1f;text-decoration:line-through}
+/* Odd One Out */
+.od-grid{--n:4;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:4px;width:min(94vw,360px)}
+.od-c{aspect-ratio:1;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);font-size:clamp(20px,7.5vw,32px);padding:0;line-height:1}
+.od-c.pick{background:#fbbc0555;border-color:#fbbc05}.od-grid.dim{opacity:.5;pointer-events:none}
+/* Word Imposter */
+.im-card{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:10px 14px;border-radius:14px;background:#1e3a8a55;border:1px solid #4285f4;width:100%}
+.im-card.bad{background:#7f1d1d66;border-color:#ea4335}.im-word{font-size:30px;font-weight:900;letter-spacing:.04em}.im-card small{opacity:.75}
+.im-clues{display:flex;flex-direction:column;gap:4px;width:100%;max-height:150px;overflow:auto}
+.im-b{display:flex;gap:8px;align-items:center;padding:5px 10px;border-radius:12px;background:rgba(255,255,255,.07);font-size:13px}.im-b.me{background:#00a14b44}.im-b span{opacity:.75;font-size:11px;min-width:56px}.im-b.wait{opacity:.5}
+.im-vote{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}.im-vote button{padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#2b2f4a;color:#fff;font-weight:800}.im-vote button:disabled{opacity:.5}
+.im-g{display:inline-block;padding:2px 8px;border-radius:8px;background:#0a7a3a;font-weight:800}
+/* Truth or Dare Spin */
+.td-ring{position:relative;width:min(80vw,290px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#1b1f3a 0 55%,#12152b 56%);border:2px solid #2b3160}
+.td-bottle{position:absolute;left:50%;top:50%;width:30px;height:62%;transform:translate(-50%,-50%) rotate(0deg);transition:transform 2.2s cubic-bezier(.15,.7,.2,1);display:flex;flex-direction:column;align-items:center}
+.td-bottle i{flex:1;width:10px;border-radius:5px 5px 0 0;background:linear-gradient(90deg,#f5a623,#ffd24a);position:relative}
+.td-bottle i::before{content:"";position:absolute;left:50%;top:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:12px solid #ffd24a;border-top:0}
+.td-bottle b{flex:1;width:26px;border-radius:13px 13px 10px 10px;background:linear-gradient(90deg,#0a7a3a,#34a853 45%,#0a7a3a);box-shadow:inset 3px 0 0 #fff4}
+.td-p{position:absolute;transform:translate(-50%,-50%);font-size:10px;font-weight:800;padding:3px 7px;border-radius:10px;background:#2b2f4a;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-p.on{background:#f5a623;color:#2a1a00;transform:translate(-50%,-50%) scale(1.2);box-shadow:0 0 14px #f5a623}
+.td-card{min-height:70px;width:100%;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.07);font-weight:700}
+.td-card b{font-size:17px}.td-btns{display:flex;gap:10px;width:100%;justify-content:center}
+.td-b{flex:1;max-width:180px;padding:12px;border-radius:14px;border:0;font-weight:900;font-size:15px;background:#3a3f5c;color:#fff}.td-b.t{background:#0a8a45}.td-b.d{background:#c0392b}

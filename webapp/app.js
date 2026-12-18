@@ -356,7 +356,7 @@
         <form class="joinrow" id="joinform"><input id="joincode" maxlength="8" placeholder="ROOM CODE" autocomplete="off"><button class="btn primary">Join</button></form>
       </div>
       <div class="card"><h3>Top players</h3><ul class="lb" id="lb"><li><span class="rk">…</span></li></ul></div>
-      <div class="credits">🎮 <b>GAMELY</b> · Game Hub Bot<br>👑 Owner: ${esc(cfg.owner.name)} (<a href="https://t.me/${esc(cfg.owner.username)}">@${esc(cfg.owner.username)}</a>)<br>🤖 Sister bot: <a href="https://t.me/${esc(cfg.sister)}">@${esc(cfg.sister)}</a><br><span style="opacity:.6">v${esc(cfg.version || "")}</span></div>
+      <div class="credits">🎮 <b>GAMELY</b> · Game Hub Bot<br>👑 Owner: ${esc(cfg.owner.name)} (<a href="https://t.me/${esc(cfg.owner.username)}">@${esc(cfg.owner.username)}</a>)<br>🤖 <a href="https://t.me/${esc(cfg.sister)}">@${esc(cfg.sister)}</a><br>💬 Community: <a href="https://t.me/${esc(cfg.community || "nub_coder_s")}">@${esc(cfg.community || "nub_coder_s")}</a><br><span style="opacity:.6">v${esc(cfg.version || "")}</span></div>
     </div>`;
     const root = $("#screen-home");
     if (HUB.loadProgress) HUB.loadProgress();
