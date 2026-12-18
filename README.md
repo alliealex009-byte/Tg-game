@@ -1,6 +1,6 @@
 # GAMELY - Telegram Game Hub Bot (28 games)
 
-Owner: AAKASH (@Advik_prakashh) · Sister bot: @Groupingabot (group and channel management)
+Owner: AAKASH (@Advik_prakashh) · Links: @thebotcore · Community: @nub_coder_s
 
 | Game | Players | Command | Category |
 |---|---|---|---|
@@ -173,7 +173,7 @@ For a quick look in a browser without Telegram, set `DEV_MODE=1` and open `https
 - Per-game cover images (`assets/covers/<key>.png`, regenerate with `python3 tools/make_covers.py`) and per-game commands for every arcade game (`/snake`, `/memoflip`, ...), DM and group.
 - Group status line: when someone starts an arcade game from a group, the bot posts "X is playing <game>..." and edits it to the score afterwards (Bot API has no real "playing" chat action).
 - Owner coin commands: `/give id|@user amount` (or reply), `/giveall amount`, `/givegroup amount` (members the bot has seen in that group).
-- Credits (owner AAKASH, sister bot @Groupingabot, "add me to your group") in arcade/game cover captions.
+- Credits (owner AAKASH, links @thebotcore / community @nub_coder_s, "add me to your group") in arcade/game cover captions.
 
 ## v4.1
 - New arcade games: Rail Runner, Bubble Shooter, Block Drop, Hoop Shot; Cricket Blitz rebuilt as a top-down stadium (aim into fielder gaps + timing, catches, fours, sixes); Pony Rush, Pani Puri Rush and Memo Flip redrawn.
@@ -251,3 +251,10 @@ New `webapp/g_polish.js` + `g_polish.css` replace the old SVG/DOM clients (same 
 - New arcade games (`webapp/arcade14.js`): **Sky Hopper** (vertical bouncer with springs, moving and crumbling platforms), **Zigzag Dash** (tap to turn on a 3D-style path), **Archery Master** (drag-to-aim with wind, 10 arrows), **Color Gate** (match the ring colour). All have a Showdown multiplayer version (`/playshowsky`, `/playshowzig`, `/playshowarch`, `/playshowcolor`).
 - The home screen, the welcome message and `/games` now show the **total number of games**, split into arcade and multiplayer.
 - Arcade games now capture the pointer, so a drag that ends outside the canvas still registers the release.
+
+
+## v5.8 - cleanup + social games
+- **Removed 30 games** nobody played (Reversi, Gomoku, Battleship, Ultimate TTT, Crazy Eights, Go Fish, Blackjack, Pig, Liar's Dice, Bingo, Nim, Mancala, Dots & Boxes, Hangman, Boxing, Car Racing, Dominoes, CoinPulse, SquadDuel, TeleArena, Poker, Yahtzee, Simon, Guess the Number, EmojiQuiz, Penalty, Bluff, Coin Flip, Dice Duel, Football). They are listed in `REMOVED` in `app/games/__init__.py`; the old engine files stay on disk but are not registered.
+- **Commands**: every game is now `/<game>` (`/ludo`, `/uno`, `/chess`, `/carrom` ...). `/game` opens the picker (old `/play` and `/playludo` still work as hidden aliases).
+- **Welcome**: the generated welcome card is gone (it was slow). The owner sets one welcome (text or photo + caption, placeholders `{name} {mention} {id} {group}`) from **/owner -> Welcome message**. It is used for /start in DM and for new group members; if none is set, groups get nothing.
+- **5 new multiplayer games**: Chain Reaction, Name Place Animal Thing, Odd One Out, Word Imposter, Truth or Dare Spin (`tests/test_social.py`, `tests/e2e_social.py`).
