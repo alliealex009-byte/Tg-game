@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import e2e_shots as E  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
-GAMES = {"chainreaction": 1, "npat": 2, "oddone": 2, "imposter": 3, "truthdare": 3}
+GAMES = {"chainreaction": 1, "npat": 2, "oddone": 2, "imposter": 3, "truthdare": 3, "empire": 2}
 
 
 async def drive(key, page, room, me):
@@ -37,6 +37,10 @@ async def drive(key, page, room, me):
                 elif g.phase == "guess" and g.imposter == me:
                     await page.fill("#iminp", "pizza")
                     await page.click("#imform button", timeout=3000)
+            elif key == "empire":
+                if me not in g.plans:
+                    await page.click('[data-a=\'{"k":"work"}\']', timeout=3000)
+                    await page.click(".em-go", timeout=3000)
             elif key == "truthdare":
                 if g.phase == "choose" and g.target == me:
                     await page.click('#tdbtns [data-a="dare"]', timeout=3000)
