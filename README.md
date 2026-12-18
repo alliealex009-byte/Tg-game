@@ -261,3 +261,9 @@ New `webapp/g_polish.js` + `g_polish.css` replace the old SVG/DOM clients (same 
 
 ## v5.9 - graphics pass
 New `webapp/g_polish2.css` (CSS only) upgrades Tic-Tac-Toe, Rock-Paper-Scissors, Memory, Mastermind, Wordle, Chain Reaction, Click Rush, Ping Play, Math Blitz, Would You Rather and Pass the Bomb.
+
+
+## v5.11
+- New game **Empire Wars** (`/empire`, 2-6 players): bet, work, buy shops/guards/guns, invest (bank/stocks/crypto), rob and kill; richest after 10 rounds wins.
+- Home screen: Daily missions collapse/expand on tap (remembered); the Arcade strip auto-scrolls in a loop (pauses on touch, respects reduced motion).
+- Community is `t.me/thebotcore`.
