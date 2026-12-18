@@ -31,7 +31,7 @@ def make(key, title, tag):
     d.text((330, 190), title, font=font(sz), fill="white", anchor="lm", stroke_width=3, stroke_fill=(0, 0, 0, 120))
     d.text((332, 262), tag, font=font(30), fill=(255, 255, 255, 215), anchor="lm")
     d.rounded_rectangle([0, H - 62, W, H], 0, fill=(0, 0, 0, 110))
-    d.text((30, H - 31), "GAMELY  •  by AAKASH  •  Sister bot @Groupingabot", font=font(24), fill="white", anchor="lm")
+    d.text((30, H - 31), "GAMELY  •  by AAKASH  •  @thebotcore  •  Community @nub_coder_s", font=font(24), fill="white", anchor="lm")
     im.convert("RGB").save(os.path.join(OUT, key + ".png"), optimize=True)
 os.makedirs(OUT, exist_ok=True)
 for k, e, t in ARCADE: make(k, t, "Arcade  •  earn coins")
