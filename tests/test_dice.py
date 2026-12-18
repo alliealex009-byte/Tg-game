@@ -15,8 +15,11 @@ KEYS = ["pig", "liarsdice", "bingo", "nim", "mancala", "dots"]
 NP = {"pig": (2, 4), "liarsdice": (2, 5), "bingo": (2, 6), "nim": (2, 2), "mancala": (2, 2), "dots": (2, 2)}
 
 
+CLS = {"pig": PigGame, "liarsdice": LiarsDiceGame, "bingo": BingoGame, "nim": NimGame, "mancala": MancalaGame, "dots": DotsGame}  # retired engines: not registered any more
+
+
 def mk(key, n, seed):
-    return GAMES[key](list(range(1, n + 1)), rng=random.Random(seed))
+    return CLS[key](list(range(1, n + 1)), rng=random.Random(seed))
 
 
 def random_action(key, g, rnd):

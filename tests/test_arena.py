@@ -12,9 +12,11 @@ from app.games.wordle import WordleGame, score, WORDS
 
 class ArenaTests(unittest.TestCase):
     def test_registered(self):
-        for k in ("tank", "race", "dominoes", "wordle"):
+        for k in ("tank", "wordle"):
             self.assertIn(k, GAMES)
             self.assertIn(k, GAME_INFO)
+        for k in ("race", "dominoes"):    # retired
+            self.assertNotIn(k, GAMES)
 
     def test_full_games_finish_and_serialise(self):
         for seed in range(25):
@@ -310,8 +312,9 @@ class LiveBotRoundTests(unittest.IsolatedAsyncioTestCase):
 class Batch4Tests(unittest.TestCase):
     def test_registered(self):
         from app.games import GAMES
-        for k in ("poker", "yahtzee", "simon", "mathblitz"):
-            self.assertIn(k, GAMES)
+        self.assertIn("mathblitz", GAMES)
+        for k in ("poker", "yahtzee", "simon"):   # retired
+            self.assertNotIn(k, GAMES)
 
     def test_poker_hand_ranking(self):
         from app.games.poker import best_hand, score5
@@ -427,31 +430,6 @@ class Batch5Tests(unittest.TestCase):
         g.handle(2, {"t": "answer", "text": g.answers[0].upper() + " "})
         self.assertEqual(g.score[2], 1)
         self.assertEqual(norm("Spider-Man!"), "spider man")
-
-    def test_cricket_rules(self):
-        from app.games.cricket import CricketGame
-        g = CricketGame([1, 2], rng=random.Random(1))
-        g.handle(1, {"t": "num", "n": 4}); g.handle(2, {"t": "num", "n": 2})      # batter 1 scores 4
-        self.assertEqual(g.runs[1], 4)
-        g.handle(1, {"t": "num", "n": 3}); g.handle(2, {"t": "num", "n": 3})      # same number: out
-        self.assertTrue(g.last_ball["out"])
-        self.assertEqual(g.wkts, 1)
-        with self.assertRaises(GameError):
-            g.handle(1, {"t": "num", "n": 7})
-        g.handle(1, {"t": "num", "n": 1}); g.handle(2, {"t": "num", "n": 1})      # 2nd wicket ends innings
-        self.assertEqual(g.innings, 2)
-        self.assertEqual(g.target, 4)
-        self.assertEqual(g.batter, 2)
-        g.handle(2, {"t": "num", "n": 6}); g.handle(1, {"t": "num", "n": 5})      # chaser passes the target
-        self.assertTrue(g.finished)
-        self.assertEqual(g.winner, 2)
-        for sd in range(100):
-            q = CricketGame([1, -1], rng=random.Random(sd))
-            for _ in range(60):
-                if q.finished:
-                    break
-                q.auto_play()
-            self.assertTrue(q.finished)
 
     def test_bluff_rules(self):
         from app.games.bluff import BluffGame

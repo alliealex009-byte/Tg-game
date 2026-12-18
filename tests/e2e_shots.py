@@ -118,6 +118,8 @@ class Harness:
         self.rm = RoomManager(self.db, self.settings)
         self.errors = []
         self.arcade = Arcade(self.db, clock=lambda: time.time() + getattr(self, 'skew', 0))
+        from app.progress import Progress
+        self.progress = Progress(self.db); self.db.on_match = self.progress.on_match
         self.idle = Idle(self.arcade, clock=lambda: time.time() + getattr(self, 'skew', 0))
 
     def user(self, name):
@@ -167,6 +169,14 @@ class Harness:
                 pu = {k: u[k] for k in ("id", "name", "username", "photo", "coins", "games", "wins")}
                 return await route.fulfill(json={"user": pu, "daily_wait": self.db.daily_wait(u["id"]), "is_admin": True})
             d = request.post_data_json if request.post_data else {}
+            if path == "/api/missions":
+                return await route.fulfill(json=self.progress.state(u["id"]))
+            if path == "/api/missions/claim":
+                try:
+                    out = self.progress.claim(u["id"], d.get("id"))
+                except ValueError as e:
+                    return await route.fulfill(status=400, json={"detail": str(e)})
+                return await route.fulfill(json={**out, **self.progress.state(u["id"])})
             if path.startswith("/api/idle/"):
                 try:
                     kind = path.rsplit("/", 1)[1]

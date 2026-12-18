@@ -57,7 +57,7 @@ def install_stubs():
     mod("aiogram.exceptions", TelegramBadRequest=type("BR", (Exception,), {}), TelegramForbiddenError=type("FB", (Exception,), {}),
         TelegramRetryAfter=type("RA", (Exception,), {}))
     mod("aiogram.filters", Command=lambda *a, **k: ("cmd", a), CommandObject=object, CommandStart=lambda *a, **k: ("start",))
-    types_ = {n: Simple for n in ("BotCommand", "CallbackQuery", "ChatJoinRequest", "ChatMemberUpdated", "FSInputFile", "MenuButtonWebApp", "Message", "WebAppInfo")}
+    types_ = {n: Simple for n in ("BotCommand", "CallbackQuery", "ChatJoinRequest", "ChatMemberUpdated", "BufferedInputFile", "FSInputFile", "MenuButtonWebApp", "Message", "WebAppInfo")}
     mod("aiogram.types", InlineKeyboardButton=Simple, InlineKeyboardMarkup=Simple, **types_)
 
 
@@ -82,7 +82,7 @@ def msg(uid, text="", chat=None, cid=None):
 
 def cbq(uid, data):
     c = MagicMock()
-    c.from_user = NS(id=uid, first_name="U", last_name=None, username="u", is_bot=False)
+    c.from_user = NS(id=uid, first_name="U", last_name=None, username="u", is_bot=False, full_name="U")
     c.data = data
     c.answer = AsyncMock()
     c.message = msg(uid)
@@ -113,7 +113,7 @@ class BotHandlerTests(unittest.TestCase):
         kw = self.bot.send_photo.call_args
         cap = kw.kwargs["caption"]
         self.assertIn("Advik_prakashh", cap)
-        self.assertIn("Groupingabot", cap)
+        self.assertIn("thebotcore", cap)
 
     def test_referral(self):
         self.run_(self.h["start"](msg(3), NS(args="ref_2")))
@@ -202,7 +202,7 @@ class BotHandlerTests(unittest.TestCase):
         ev = NS(chat=NS(id=-9, type=sys.modules["aiogram.enums"].ChatType.SUPERGROUP, title="Fun"), new_chat_member=NS(status="member"), old_chat_member=NS(status="left"), from_user=NS(id=2, full_name="Bob", id_=2))
         self.run_(self.h["my_member"](ev))
         self.assertIn(-9, self.db.chat_ids())
-        self.assertIn("Groupingabot", self.bot.send_photo.call_args.kwargs["caption"])
+        self.assertIn("thebotcore", self.bot.send_photo.call_args.kwargs["caption"])
 
     def _group_msg(self, uid=2):
         return msg(uid, chat=sys.modules["aiogram.enums"].ChatType.SUPERGROUP, cid=-55)
@@ -214,7 +214,9 @@ class BotHandlerTests(unittest.TestCase):
         data = [b.callback_data for row in kb for b in row if getattr(b, "callback_data", None)]
         self.assertIn("gp:ludo", data)
         self.assertIn("gp:uno", data)
-        self.assertNotIn("gp:poker", data)                      # curated list only
+        self.assertIn("gp:wordle", data)                        # every built game is listed (featured first)
+        self.assertNotIn("gp:poker", data)                      # retired games are gone
+        self.assertLess(data.index("gp:ludo"), data.index("gp:wordle"))
         c = cbq(2, "gp:ludo"); c.message = self._group_msg()
         self.run_(self.h["cb_group_play"](c))
         self.assertEqual(len(self.rooms.rooms), 1)
@@ -223,6 +225,21 @@ class BotHandlerTests(unittest.TestCase):
         m2 = self._group_msg()
         self.run_(self.h["rooms_cmd"](m2))
         self.assertIn("Open rooms", m2.reply.call_args.args[0])
+
+    def test_room_card_has_invite_link_and_share_button(self):
+        c = cbq(2, "gp:uno"); c.message = self._group_msg()
+        self.run_(self.h["cb_group_play"](c))
+        code = next(iter(self.rooms.rooms))
+        kw = c.message.answer.call_args.kwargs
+        kb = kw["reply_markup"].inline_keyboard
+        self.assertEqual(len(kb), 2)                                    # Join row + Invite row
+        share = kb[1][0]
+        self.assertIn("t.me/share/url?url=", share.url)
+        self.assertIn(code, share.url)                                  # the room code rides in the shared link
+        self.assertIn("start%3Djoin_" + code, share.url)                # the link itself is URL-encoded inside
+        text = c.message.answer.call_args.args[0] if c.message.answer.call_args.args else kw.get("text", "")
+        self.assertIn("Invite link: https://t.me/", text)
+        self.assertIn("join_" + code, text)
 
     def test_group_start_and_addgroup(self):
         m = self._group_msg()
@@ -265,13 +282,13 @@ class BotHandlerTests(unittest.TestCase):
         self.run_(self.h["arcade_cmd"](g))
         kb = g.answer.call_args.kwargs["reply_markup"].inline_keyboard
         urls = [b.url for row in kb for b in row]
-        self.assertEqual(len(urls), 28)
+        self.assertEqual(len(urls), len(botmod.ARCADE))
         self.assertTrue(all("start=arc_" in u for u in urls))            # groups can't open web_app buttons
         m = msg(2)
         self.run_(self.h["start"](m, NS(args="arc_bricks")))
         b = self.bot.send_photo.call_args.kwargs["reply_markup"].inline_keyboard[0][0]
         self.assertIn("?arcade=bricks", b.web_app.url)
-        self.assertIn("Groupingabot", self.bot.send_photo.call_args.kwargs["caption"])
+        self.assertIn("thebotcore", self.bot.send_photo.call_args.kwargs["caption"])
         p = msg(2)
         self.run_(self.h["arcade_cmd"](p))
         b = p.answer.call_args.kwargs["reply_markup"].inline_keyboard[0][0]
@@ -290,6 +307,44 @@ class BotHandlerTests(unittest.TestCase):
         kb = self.bot.send_photo.call_args.kwargs["reply_markup"].inline_keyboard
         self.assertTrue(kb[0][0].url.endswith("arc_memoflip_n55"))
         self.assertIn("AAKASH", self.bot.send_photo.call_args.kwargs["caption"])
+
+    def test_welcome_is_owner_set_only(self):
+        grp = sys.modules["aiogram.enums"].ChatType.SUPERGROUP
+        m = msg(1, "", chat=grp, cid=-777)
+        m.chat.title = "Test Group"
+        m.new_chat_members = [NS(id=42, full_name="Priya Sharma", username="priya", is_bot=False),
+                              NS(id=43, full_name="Some Bot", username="sb", is_bot=True)]
+        self.bot.send_photo.reset_mock(); self.bot.send_message.reset_mock()
+        self.run_(self.h["welcome_new"](m))
+        self.assertEqual(self.bot.send_photo.call_count + self.bot.send_message.call_count, 0)   # nothing configured: silent
+        # the owner sets a welcome from the panel (text)
+        self.run_(self.h["owner_cb"](cbq(1, "ow:wl")))
+        self.run_(self.h["owner_cb"](cbq(1, "ow:wlset")))
+        w = msg(1, "Hi {name}, welcome to {group}!"); w.html_text = "Hi <b>{name}</b>, welcome to {group}!"; w.caption = None
+        self.run_(self.h["capture_welcome"](w))
+        self.assertEqual(self.db.kv_get("welcome_html"), "Hi <b>{name}</b>, welcome to {group}!")
+        self.bot.send_message.reset_mock()
+        self.run_(self.h["welcome_new"](m))
+        self.assertEqual(self.bot.send_message.call_count, 1)          # the bot account gets nothing
+        txt = self.bot.send_message.call_args.args[1]
+        self.assertIn("Priya Sharma", txt); self.assertIn("Test Group", txt)
+        self.db.kv_set("wl:-777", "0")
+        self.bot.send_message.reset_mock()
+        self.run_(self.h["welcome_new"](m))
+        self.assertEqual(self.bot.send_message.call_count, 0)          # /welcome off respected
+        self.run_(self.h["owner_cb"](cbq(1, "ow:wlclr")))
+        self.assertEqual(self.db.kv_get("welcome_html"), "")
+
+    def test_welcome_set_is_owner_only(self):
+        w = msg(2, "x"); w.html_text = "x"; w.caption = None
+        self.run_(self.h["owner_cb"](cbq(2, "ow:wlset")))
+        self.assertEqual(self.db.kv_get("welcome_html", ""), "")
+
+    def test_play_commands_are_plain_names(self):
+        self.assertEqual(botmod.PLAY_CMDS["ludo"], "ludo")
+        self.assertEqual(botmod.PLAY_CMDS["uno"], "uno")
+        self.assertEqual(botmod.PLAY_CMDS["playludo"], "ludo")     # old style still works
+        self.assertNotIn("poker", botmod.PLAY_CMDS)
 
     def test_owner_give_commands(self):
         before = self.db.get_user(2)["coins"]
@@ -319,7 +374,7 @@ class BotHandlerTests(unittest.TestCase):
         self.run_(self.h["arcade_cmd"](g))
         urls = [b.url for row in g.answer.call_args.kwargs["reply_markup"].inline_keyboard for b in row]
         self.assertTrue(all(u.endswith("_n55") for u in urls))           # the group id rides along in the link
-        self.assertEqual(len(urls), 28)
+        self.assertEqual(len(urls), len(botmod.ARCADE))
         e = self._group_msg()
         self.run_(self.h["arcade_top"](e))
         self.assertIn("No arcade scores", e.reply.call_args.args[0])

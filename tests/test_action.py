@@ -12,8 +12,7 @@ class BoxingTests(unittest.TestCase):
         return BoxingGame(list(p), rng=random.Random(3))
 
     def test_registered(self):
-        self.assertIn("boxing", GAMES)
-        self.assertEqual(GAME_INFO["boxing"]["cat"], "Action")
+        self.assertNotIn("boxing", GAMES)   # retired
 
     def test_simultaneous_resolve_and_hidden_picks(self):
         g = self.g()
