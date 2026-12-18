@@ -30,7 +30,7 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from . import broadcast, safety, scribble_feed, welcome
+from . import broadcast, safety, scribble_feed
 from .auth import make_game_token
 from .games import GAME_INFO, LISTED
 from .games.base import GameError
@@ -38,7 +38,8 @@ from .verify import Verifier
 
 log = logging.getLogger("bot")
 
-PLAY_CMDS = {info["cmd"]: key for key, info in GAME_INFO.items()}  # e.g. {"playludo": "ludo", ...}
+PLAY_CMDS = {info["cmd"]: key for key, info in GAME_INFO.items()}  # {"ludo": "ludo", ...}
+PLAY_CMDS.update({info["legacy_cmd"]: key for key, info in GAME_INFO.items() if info.get("legacy_cmd")})  # old /playludo style, hidden alias
 CATS = ["Board", "Cards", "Party", "Casino", "Brain", "Action", "Sports", "Classic"]
 CAT_EMOJI = {"Action": "💥", "Board": "♟", "Cards": "🃏", "Party": "🎭", "Casino": "🎰", "Brain": "🧠", "Sports": "⚽", "Classic": "🎲"}
 COVERS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "covers")
@@ -71,7 +72,7 @@ COMMANDS = (
 
 
 GROUP_COMMANDS = [
-    BotCommand(command="play", description="🎮 Pick a game to play in this group"),
+    BotCommand(command="game", description="🎮 Pick a game to play in this group"),
     BotCommand(command="arcade", description="🕹 Arcade games - earn coins"),
     BotCommand(command="games", description="List all games"),
     BotCommand(command="rooms", description="Open game rooms in this group"),
@@ -84,7 +85,7 @@ GROUP_COMMANDS = [
     BotCommand(command="help", description="How to play"),
 ] + [BotCommand(command=GAME_INFO[k]["cmd"], description=f"{GAME_INFO[k]['emoji']} {GAME_INFO[k]['title']} [bet]"[:100])
      for k in ("ludo", "uno", "carrom", "chess", "snakes", "tictactoe", "connect4", "teenpatti") if k in GAME_INFO]
-ADMIN_GROUP_COMMANDS = [BotCommand(command="verify", description="Join-request verification on/off (admins)"), BotCommand(command="welcome", description="Welcome cards on/off (admins)")]
+ADMIN_GROUP_COMMANDS = [BotCommand(command="verify", description="Join-request verification on/off (admins)"), BotCommand(command="welcome", description="Welcome message on/off (admins)")]
 
 ARCADE = [  # solo games that pay coins; also playable from groups (the group shares one leaderboard via /top)
     ("bricks", "🧱", "Break Bricks"), ("tapverse", "🪙", "TapVerse"), ("quickdrop", "☄️", "QuickDrop"), ("gridpop", "🔷", "GridPop"),
@@ -171,6 +172,7 @@ def build(settings, db, rooms):
     verifier = Verifier()
     covers_cache: dict = {}  # game key -> Telegram file_id of its cover image
     chat_rooms: dict = {}   # chat id -> recent room codes (for /rooms)
+    pending_wl: set = set()   # admin ids who are about to send a new welcome message
     pending_bc: dict = {}   # admin id -> {"target": str, "src": (chat_id, msg_id) | None}
     owner_tag = f"@{settings.owner_username}"
     sister_tag = f"@{settings.sister_bot}"
@@ -254,7 +256,7 @@ def build(settings, db, rooms):
         return f"👑 Owner: <b>{esc(settings.owner_name)}</b> ({owner_tag})"
 
     def sister_line() -> str:
-        return f"🤖 Sister bot: {sister_tag} — manage groups &amp; channels"
+        return f"🤖 More from us: {sister_tag}\n💬 Community: @{settings.community}"
 
     def main_menu(uid: int = 0) -> Kb:
         owner_row = [[Btn(text="👑 Owner Panel", callback_data="ow:home")]] if is_admin(uid) else []
@@ -266,6 +268,7 @@ def build(settings, db, rooms):
             [addgroup_btn()],
             [Btn(text=f"🤖 {settings.sister_bot}", url=f"https://t.me/{settings.sister_bot}"),
              Btn(text=f"👑 {settings.owner_name}", url=f"https://t.me/{settings.owner_username}")],
+            [Btn(text=f"💬 Community @{settings.community}", url=f"https://t.me/{settings.community}")],
         ])
 
     def back_menu(*rows) -> Kb:
@@ -340,24 +343,43 @@ def build(settings, db, rooms):
             return await group_picker(m)
         await send_dm_card(m, u)
 
-    async def send_dm_card(m: Message, u):
-        """Personal gradient welcome (own photo, name, daily quote); falls back to the plain banner."""
+    def custom_welcome(name: str, uid: int, title: str = "") -> str | None:
+        """Owner-set welcome (same for everyone). Placeholders: {name} {mention} {id} {group}."""
+        raw = db.kv_get("welcome_html", "")
+        if not raw:
+            return None
+        nm = esc(safety.safe_name(name, uid))
         try:
-            photo = None   # profile photos are intentionally not used on cards
-            quote = welcome.pick_quote(m.from_user.id, int(time.time() // 86400))
-            png = await asyncio.to_thread(welcome.render_dm, safety.safe_name(m.from_user.full_name, m.from_user.id), safety.safe_username(m.from_user.username), m.from_user.id, photo,
-                                          quote, u["coins"], len(LISTED), settings.owner_name)
-            cap = welcome_text(u) + f"\n\n💬 <i>“{esc(quote[0])}”</i> — {esc(quote[1])}"
-            return await bot.send_photo(m.chat.id, BufferedInputFile(png, "welcome.png"), caption=cap[:1024], reply_markup=main_menu(m.from_user.id))
-        except TelegramForbiddenError:
-            raise
+            return raw.replace("{name}", nm).replace("{mention}", f'<a href="tg://user?id={uid}">{nm}</a>').replace("{id}", str(uid)).replace("{group}", esc(title or ""))
         except Exception:
-            log.exception("dm welcome card failed")
-            return await send_banner(m.chat.id, welcome_text(u), main_menu(m.from_user.id))
+            return raw
+
+    async def send_custom_welcome(chat_id: int, text: str, kb):
+        photo = db.kv_get("welcome_photo", "")
+        if photo:
+            try:
+                return await bot.send_photo(chat_id, photo, caption=text[:1024], reply_markup=kb)
+            except TelegramForbiddenError:
+                raise
+            except Exception:
+                log.exception("welcome photo failed, sending text")
+        return await bot.send_message(chat_id, text, reply_markup=kb, disable_web_page_preview=True)
+
+    async def send_dm_card(m: Message, u):
+        """/start in DM: instant (no image rendering). The owner's custom welcome if one is set, else the default banner."""
+        txt = custom_welcome(m.from_user.full_name, m.from_user.id)
+        if txt:
+            try:
+                return await send_custom_welcome(m.chat.id, txt, main_menu(m.from_user.id))
+            except TelegramForbiddenError:
+                raise
+            except Exception:
+                log.exception("custom welcome failed")
+        return await send_banner(m.chat.id, welcome_text(u), main_menu(m.from_user.id))
 
     @r.callback_query(F.data == "m:home")
     async def cb_home(cb: CallbackQuery):
-        await show(cb, welcome_text(db.get_user(cb.from_user.id)), main_menu(cb.from_user.id))
+        await show(cb, custom_welcome(cb.from_user.full_name, cb.from_user.id) or welcome_text(db.get_user(cb.from_user.id)), main_menu(cb.from_user.id))
 
     @r.callback_query(F.data == "m:games")
     async def cb_games(cb: CallbackQuery):
@@ -476,9 +498,9 @@ def build(settings, db, rooms):
     def help_text() -> str:
         return (
             "❓ <b>How to play</b>\n\n"
-            "1️⃣ Send a game command in a group (e.g. <code>/playludo</code>) or pick a game in my DM\n"
+            "1️⃣ Send a game command in a group (e.g. <code>/ludo</code>) or pick a game in my DM\n"
             "2️⃣ Friends tap <b>Join</b>, the host taps <b>START</b>\n"
-            "3️⃣ Add <code>100</code> after the command for a coin bet: <code>/playludo 100</code>\n\n"
+            "3️⃣ Add <code>100</code> after the command for a coin bet: <code>/ludo 100</code>\n\n"
             "/games · /daily · /profile · /invite · /top\n\n"
             "Coins are virtual and have no cash value.\n\n" + credit_line() + "\n" + sister_line()
         )
@@ -494,7 +516,7 @@ def build(settings, db, rooms):
     @r.message(Command("games"))
     async def games(m: Message):
         await m.reply(
-            f"🎮 <b>{len(LISTED)} games</b>\n\n" + games_list() + "\n\nAdd a number for a coin bet, e.g. <code>/playludo 100</code>"
+            f"🎮 <b>{len(LISTED)} games</b>\n\n" + games_list() + "\n\nAdd a number for a coin bet, e.g. <code>/ludo 100</code>"
         )
 
     # ------------------------------------------------------------------ creating rooms from chat commands
@@ -559,7 +581,7 @@ def build(settings, db, rooms):
             reply_markup=Kb(inline_keyboard=rows),
         )
 
-    @r.message(Command("play"))
+    @r.message(Command("game", "play"))
     async def play_picker(m: Message):
         await group_picker(m)
 
@@ -602,7 +624,7 @@ def build(settings, db, rooms):
         return Kb(inline_keyboard=rows)
 
     def promo() -> str:
-        return (f"\n\n👑 Owner: <b>{esc(settings.owner_name)}</b> ({owner_tag}) · 🤖 Sister bot: {sister_tag}\n"
+        return (f"\n\n👑 Owner: <b>{esc(settings.owner_name)}</b> ({owner_tag}) · 🤖 {sister_tag} · 💬 @{settings.community}\n"
                 "➕ Add me to your group: /addgroup")
 
     async def send_cover(chat_id: int, key: str, caption: str, kb: Kb):
@@ -653,7 +675,7 @@ def build(settings, db, rooms):
         """Telegram-native game: plays in a window over the chat itself (needs one BotFather /newgame)."""
         if not settings.game_short_name:
             return await m.answer("🎮 In-chat play isn't switched on yet. The owner can enable it with BotFather <code>/newgame</code> "
-                                  "and the <code>GAME_SHORT_NAME</code> setting. Meanwhile use /play or /arcade.")
+                                  "and the <code>GAME_SHORT_NAME</code> setting. Meanwhile use /game or /arcade.")
         from aiogram.types import CallbackGame
         try:
             await bot.send_game(m.chat.id, settings.game_short_name,
@@ -693,7 +715,7 @@ def build(settings, db, rooms):
         live = [(c, rooms.get(c)) for c in chat_rooms.get(m.chat.id, [])]
         live = [(c, rm) for c, rm in live if rm is not None]
         if not live:
-            return await m.reply("No open rooms here. Start one with /play")
+            return await m.reply("No open rooms here. Start one with /game")
         rows = []
         for c, rm in live[-6:]:
             i = GAME_INFO[rm.game_type]
@@ -716,7 +738,7 @@ def build(settings, db, rooms):
     async def addgroup(m: Message):
         await m.reply(
             "➕ <b>Add me to your group</b>\nTap the button, choose a group, and accept the admin rights. "
-            "Then send <code>/play</code> in the group.\n\n"
+            "Then send <code>/game</code> in the group.\n\n"
             "If Telegram says it cannot add me, the owner must enable <i>Allow Groups</i> in BotFather (/setjoingroups).",
             reply_markup=Kb(inline_keyboard=[[addgroup_btn()]]),
         )
@@ -743,7 +765,7 @@ def build(settings, db, rooms):
                     caption=(
                         f"🎉 <b>Thanks for adding me, {who}!</b>\n\n"
                         f"🎮 I bring <b>{len(LISTED)} multiplayer games</b> to this group — Ludo, Chess, UNO, Teen Patti, Mafia, Carrom &amp; more.\n\n"
-                        "▶️ Send <code>/play</code> to pick a game, or <code>/playludo</code> · <code>/playuno</code> · <code>/playchess</code>\n"
+                        "▶️ Send <code>/game</code> to pick a game, or <code>/ludo</code> · <code>/uno</code> · <code>/chess</code>\n"
                         "📋 /games shows everything\n\n"
                         "🛡 Make me an admin with <i>Invite users</i> and I will verify every join request automatically (/verify on|off).\n\n"
                         f"{sister_line()}\n{credit_line()}"
@@ -752,6 +774,7 @@ def build(settings, db, rooms):
                         [Btn(text="🕹 All games", url=f"https://t.me/{ctx['username']}?start=go")],
                         [Btn(text=f"🤖 {settings.sister_bot}", url=f"https://t.me/{settings.sister_bot}"),
                          Btn(text=f"👑 {settings.owner_name}", url=f"https://t.me/{settings.owner_username}")],
+                        [Btn(text=f"💬 Community @{settings.community}", url=f"https://t.me/{settings.community}")],
                     ]),
                 )
             except Exception:
@@ -773,29 +796,17 @@ def build(settings, db, rooms):
         now = time.time()
         recent = [t for t in join_times.get(m.chat.id, []) if now - t < 60] + [now]
         join_times[m.chat.id] = recent
-        if len(recent) > 6:        # a raid / mass add: stay quiet instead of spamming the group
-            return
-        try:
-            count = await bot.get_chat_member_count(m.chat.id)
-        except Exception:
-            count = None
         for u in [x for x in m.new_chat_members if not x.is_bot][:3]:
             db.chat_user_add(m.chat.id, u.id)
-            photo = None   # profile photos are intentionally not used on cards
-            nm_ = safety.safe_name(u.full_name, u.id)
-            un_ = safety.safe_username(u.username)
+            if len(recent) > 6:        # a raid / mass add: keep counting members but stay quiet
+                continue
+            txt = custom_welcome(u.full_name, u.id, "" if safety.is_bad(m.chat.title) else (m.chat.title or ""))
+            if not txt:                # no welcome configured by the owner: say nothing
+                continue
             try:
-                png = await asyncio.to_thread(welcome.render, nm_, un_, u.id, "" if safety.is_bad(m.chat.title) else (m.chat.title or ""), photo, count,
-                                              settings.owner_name, "@" + settings.sister_bot.lstrip("@"))
-                mention = f'<a href="tg://user?id={u.id}">{esc(nm_)}</a>'
-                cap = (f"👋 <b>Welcome, {mention}!</b>\n"
-                       f"🆔 <code>{u.id}</code>" + (f" · @{esc(un_)}" if un_ else "") + "\n\n"
-                       "🎮 Play with everyone here: /play · 🕹 solo arcade: /arcade\n"
-                       f"{sister_line()}")
-                await bot.send_photo(m.chat.id, BufferedInputFile(png, "welcome.png"), caption=cap,
-                                     reply_markup=Kb(inline_keyboard=[[Btn(text="🎮 Play now", url=f"https://t.me/{ctx['username']}?start=go")]]))
+                await send_custom_welcome(m.chat.id, txt, Kb(inline_keyboard=[[Btn(text="🎮 Play now", url=f"https://t.me/{ctx['username']}?start=go")]]))
             except Exception:
-                log.exception("welcome card failed in %s", m.chat.id)
+                log.exception("welcome failed in %s", m.chat.id)
 
     @r.message(Command("welcome"))
     async def welcome_cmd(m: Message, command: CommandObject):
@@ -807,7 +818,7 @@ def build(settings, db, rooms):
         a = (command.args or "").strip().lower()
         if a in ("on", "off"):
             db.kv_set(f"wl:{m.chat.id}", "1" if a == "on" else "0")
-        await m.reply(f"👋 Welcome cards are {'ON ✅' if welcome_on(m.chat.id) else 'OFF ⛔'}. Change: <code>/welcome on</code> / <code>/welcome off</code>")
+        await m.reply(f"👋 Welcome message is {'ON ✅' if welcome_on(m.chat.id) else 'OFF ⛔'}. Change: <code>/welcome on</code> / <code>/welcome off</code>")
 
     # ------------------------------------------------------------------ join-request verification
     def verify_on(chat_id: int) -> bool:
@@ -901,7 +912,7 @@ def build(settings, db, rooms):
         return Kb(inline_keyboard=[
             [Btn(text="📊 Stats", callback_data="ow:stats"), Btn(text="📢 Broadcast", callback_data="ow:bc")],
             [Btn(text="👥 Groups", callback_data="ow:chats"), Btn(text=f"🛡 Verification: {vd}", callback_data="ow:vf")],
-            [Btn(text="🛠 Commands", callback_data="ow:help")],
+            [Btn(text="👋 Welcome message", callback_data="ow:wl"), Btn(text="🛠 Commands", callback_data="ow:help")],
             [Btn(text="🖥 Open in Mini App", web_app=WebAppInfo(url=settings.webapp_url + "?owner=1"))],
         ])
 
@@ -969,6 +980,23 @@ def build(settings, db, rooms):
         if act.startswith("bct:"):
             pending_bc[uid] = {"target": act[4:], "src": None}
             return await show(cb, f"📢 Target: <b>{act[4:]}</b>\n\nNow send me the message to broadcast (text, photo, video, anything). /cancel to abort.", back)
+        if act == "wl":
+            has = bool(db.kv_get("welcome_html", ""))
+            body = ("<b>Current welcome:</b>\n\n" + (db.kv_get("welcome_html", "")[:700]) + ("\n\n🖼 with photo" if db.kv_get("welcome_photo", "") else "")) if has else "No custom welcome set (the default banner is used in DMs; groups get none)."
+            kb = Kb(inline_keyboard=[
+                [Btn(text="✏️ Set / change", callback_data="ow:wlset")],
+                [Btn(text="🗑 Remove", callback_data="ow:wlclr")],
+                [Btn(text="⬅️ Panel", callback_data="ow:home")],
+            ])
+            return await show(cb, f"👋 <b>Welcome message</b> — same for everyone\nShown on /start in DM and to new group members.\n"
+                                  f"Placeholders: <code>{{name}}</code> <code>{{mention}}</code> <code>{{id}}</code> <code>{{group}}</code>\n\n{body}", kb)
+        if act == "wlset":
+            pending_wl.add(uid)
+            return await show(cb, "✏️ Send the welcome now: a text, or a photo with a caption. Formatting (bold, links) is kept.\n/cancel to abort.", back)
+        if act == "wlclr":
+            db.kv_set("welcome_html", "")
+            db.kv_set("welcome_photo", "")
+            return await show(cb, "🗑 Welcome message removed.", back)
         if act == "no":
             pending_bc.pop(uid, None)
             return await show(cb, "❌ Cancelled.", back)
@@ -1051,6 +1079,23 @@ def build(settings, db, rooms):
     async def cancel(m: Message):
         if pending_bc.pop(m.from_user.id, None):
             await m.reply("❌ Broadcast cancelled.")
+        if m.from_user.id in pending_wl:
+            pending_wl.discard(m.from_user.id)
+            await m.reply("❌ Welcome edit cancelled.")
+
+    @r.message(lambda m: m.from_user is not None and m.from_user.id in pending_wl and not (m.text or "").startswith("/")
+               and (m.text or m.caption or m.photo))
+    async def capture_welcome(m: Message):
+        if not is_admin(m.from_user.id):
+            return
+        pending_wl.discard(m.from_user.id)
+        html_txt = (m.html_text or "").strip()
+        if not html_txt:
+            return await m.reply("Send some text, or a photo with a caption.")
+        db.kv_set("welcome_html", html_txt)
+        db.kv_set("welcome_photo", m.photo[-1].file_id if m.photo else "")
+        await m.reply("✅ Welcome saved. Preview:")
+        await send_custom_welcome(m.chat.id, custom_welcome(m.from_user.full_name, m.from_user.id, "Your Group") or html_txt, main_menu(m.from_user.id))
 
     @r.message(lambda m: m.from_user is not None and m.from_user.id in pending_bc and pending_bc[m.from_user.id]["src"] is None
                and not (m.text or "").startswith("/"))

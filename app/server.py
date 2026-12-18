@@ -148,6 +148,7 @@ async def config():
         "dev": settings.dev_mode,
         "owner": {"name": settings.owner_name, "username": settings.owner_username},
         "sister": settings.sister_bot,
+        "community": settings.community,
         "howto": HOWTO,
         "arcade_tips": ARCADE_TIPS,
         "version": "2.1",

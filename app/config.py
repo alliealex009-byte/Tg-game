@@ -34,7 +34,8 @@ class Settings:
     mongo_db: str = "gamely"
     owner_name: str = "AAKASH"
     owner_username: str = "Advik_prakashh"
-    sister_bot: str = "Groupingabot"
+    sister_bot: str = "thebotcore"
+    community: str = "nub_coder_s"
     referral_bonus: int = 300
     bot_delay: tuple = (0.9, 1.6)  # seconds a computer player "thinks"
     dev_mode: bool = False        # allows browser testing without Telegram. NEVER enable in production.
@@ -58,7 +59,8 @@ def load_settings() -> Settings:
         mongo_db=e("MONGO_DB", "gamely").strip() or "gamely",
         owner_name=e("OWNER_NAME", "AAKASH").strip(),
         owner_username=e("OWNER_USERNAME", "Advik_prakashh").strip().lstrip("@"),
-        sister_bot=e("SISTER_BOT", "Groupingabot").strip().lstrip("@"),
+        sister_bot=e("SISTER_BOT", "thebotcore").strip().lstrip("@"),
+        community=e("COMMUNITY", "nub_coder_s").strip().lstrip("@"),
         referral_bonus=int(e("REFERRAL_BONUS", "300")),
         bot_delay=(float(e("BOT_DELAY_MIN", "0.9")), float(e("BOT_DELAY_MAX", "1.6"))),
         dev_mode=_bool(e("DEV_MODE", "0")),
