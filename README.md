@@ -1,6 +1,6 @@
 # GAMELY - Telegram Game Hub Bot (28 games)
 
-Owner: AAKASH (@Advik_prakashh) · Links: @thebotcore · Community: @nub_coder_s
+Owner: AAKASH (@Advik_prakashh) · Community: @thebotcore
 
 | Game | Players | Command | Category |
 |---|---|---|---|
@@ -173,7 +173,7 @@ For a quick look in a browser without Telegram, set `DEV_MODE=1` and open `https
 - Per-game cover images (`assets/covers/<key>.png`, regenerate with `python3 tools/make_covers.py`) and per-game commands for every arcade game (`/snake`, `/memoflip`, ...), DM and group.
 - Group status line: when someone starts an arcade game from a group, the bot posts "X is playing <game>..." and edits it to the score afterwards (Bot API has no real "playing" chat action).
 - Owner coin commands: `/give id|@user amount` (or reply), `/giveall amount`, `/givegroup amount` (members the bot has seen in that group).
-- Credits (owner AAKASH, links @thebotcore / community @nub_coder_s, "add me to your group") in arcade/game cover captions.
+- Credits (owner AAKASH, community @thebotcore, "add me to your group") in arcade/game cover captions.
 
 ## v4.1
 - New arcade games: Rail Runner, Bubble Shooter, Block Drop, Hoop Shot; Cricket Blitz rebuilt as a top-down stadium (aim into fielder gaps + timing, catches, fours, sixes); Pony Rush, Pani Puri Rush and Memo Flip redrawn.
@@ -258,3 +258,6 @@ New `webapp/g_polish.js` + `g_polish.css` replace the old SVG/DOM clients (same 
 - **Commands**: every game is now `/<game>` (`/ludo`, `/uno`, `/chess`, `/carrom` ...). `/game` opens the picker (old `/play` and `/playludo` still work as hidden aliases).
 - **Welcome**: the generated welcome card is gone (it was slow). The owner sets one welcome (text or photo + caption, placeholders `{name} {mention} {id} {group}`) from **/owner -> Welcome message**. It is used for /start in DM and for new group members; if none is set, groups get nothing.
 - **5 new multiplayer games**: Chain Reaction, Name Place Animal Thing, Odd One Out, Word Imposter, Truth or Dare Spin (`tests/test_social.py`, `tests/e2e_social.py`).
+
+## v5.9 - graphics pass
+New `webapp/g_polish2.css` (CSS only) upgrades Tic-Tac-Toe, Rock-Paper-Scissors, Memory, Mastermind, Wordle, Chain Reaction, Click Rush, Ping Play, Math Blitz, Would You Rather and Pass the Bomb.
