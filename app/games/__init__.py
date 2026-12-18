@@ -36,7 +36,7 @@ import importlib  # noqa: E402
 import os  # noqa: E402
 
 _WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "webapp")
-for _grp in ("boards", "cards", "dice", "party", "action", "arena", "arena2", "arena3", "sport", "sport2", "showdown"):
+for _grp in ("boards", "cards", "dice", "party", "action", "arena", "arena2", "arena3", "sport", "sport2", "showdown", "social"):
     # a group is only offered once its mini-app renderer exists (stub files are < 500 bytes)
     _js = os.path.join(_WEB, f"g_{_grp}.js")
     if not os.path.exists(_js) or os.path.getsize(_js) < 500:
@@ -50,6 +50,16 @@ for _grp in ("boards", "cards", "dice", "party", "action", "arena", "arena2", "a
     GAMES.update(_m.GAMES)
     GAME_INFO.update(_m.INFO)
 
+# Retired games: engines may still exist on disk, but they are not registered, listed or playable.
+REMOVED = {
+    "reversi", "gomoku", "uttt", "battleship", "crazy8", "gofish", "blackjack", "pig", "liarsdice", "bingo", "nim", "mancala",
+    "dots", "hangman", "boxing", "race", "dominoes", "coinpulse", "squadduel", "telearena", "poker", "yahtzee", "simon",
+    "guessnum", "emojiquiz", "penalty", "bluff", "coinduel", "diceduel", "football",
+}
+for _k in REMOVED:
+    GAMES.pop(_k, None)
+    GAME_INFO.pop(_k, None)
+
 # categories for the home screen / bot menu: Board, Cards, Party, Casino, Brain, Classic
 for _k in ("ludo", "snakes", "carrom", "connect4", "tictactoe", "rps", "memory"):
     GAME_INFO[_k].setdefault("cat", "Classic")
@@ -57,9 +67,16 @@ for _k in ("ludo", "snakes", "carrom", "connect4", "tictactoe", "rps", "memory")
 # Curated lineup: the classics people actually play. Everything else keeps working (engines, /play commands,
 # tests) but is hidden from menus unless SHOW_ALL_GAMES=1.
 FEATURED = [
-    "ludo", "uno", "carrom", "chess", "snakes", "checkers", "connect4", "tictactoe", "dominoes", "battleship",
-    "dots", "hangman", "bingo", "teenpatti", "mafia", "scribble", "trivia", "tank", "race", "memory", "crazy8", "cricket", "bluff", "coinduel", "diceduel",
+    "ludo", "uno", "carrom", "chess", "snakes", "checkers", "connect4", "tictactoe", "teenpatti", "mafia", "scribble", "trivia", "tank",
+    "memory", "cricket", "chainreaction", "npat", "imposter", "truthdare", "oddone",
 ]
 # Every built game is listed (featured ones first). Set CURATED_GAMES=1 to show only the FEATURED classics again.
 _rest = [k for k in GAME_INFO if k not in FEATURED]
 LISTED = {k: GAME_INFO[k] for k in (FEATURED if os.environ.get("CURATED_GAMES", "").strip().lower() in ("1", "true", "yes") else FEATURED + _rest) if k in GAME_INFO}
+
+
+# Play commands are simply the game key: /ludo, /uno, /chess ... (the old /playludo style still works as a hidden alias).
+_ALIAS = {"tictactoe": "ttt"}  # extra short names
+for _k, _i in GAME_INFO.items():
+    _i["legacy_cmd"] = _i.get("legacy_cmd") or _i["cmd"]
+    _i["cmd"] = _k
