@@ -68,7 +68,7 @@ for _k in ("ludo", "snakes", "carrom", "connect4", "tictactoe", "rps", "memory")
 # tests) but is hidden from menus unless SHOW_ALL_GAMES=1.
 FEATURED = [
     "ludo", "uno", "carrom", "chess", "snakes", "checkers", "connect4", "tictactoe", "teenpatti", "mafia", "scribble", "trivia", "tank",
-    "memory", "cricket", "chainreaction", "npat", "imposter", "truthdare", "oddone",
+    "memory", "cricket", "empire", "chainreaction", "npat", "imposter", "truthdare", "oddone",
 ]
 # Every built game is listed (featured ones first). Set CURATED_GAMES=1 to show only the FEATURED classics again.
 _rest = [k for k in GAME_INFO if k not in FEATURED]
