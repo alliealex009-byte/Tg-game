@@ -346,3 +346,9 @@ body.in-room .gstage,body.in-room .lobby{padding-bottom:64px}
 .wk{list-style:none;margin:0;padding:0}.wk li{display:flex;gap:10px;align-items:center;padding:5px 2px;font-size:13px}.wk li span{width:24px;text-align:center}.wk li b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk li em{font-style:normal;color:var(--muted)}
 .newbest{color:#ffd54a;font-weight:800;margin:4px 0}.xres .btn+.btn{margin-top:8px}
 .totalStrip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 10px;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,#7c5cff33,#22d3ee22);border:1px solid #ffffff1f;font-size:14px}.totalStrip b{font-size:16px}.totalStrip span{color:var(--muted);font-size:13px}
+
+.msTog{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;padding:0;text-align:left;cursor:pointer;font:inherit;font-size:14px;font-weight:800}
+.msTog em{font-style:normal;font-weight:600;font-size:11px;color:var(--muted);margin-left:6px}
+.msChev{transition:transform .25s;font-style:normal;opacity:.7}.msTog[aria-expanded="false"] .msChev{transform:rotate(-90deg)}
+.msBody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}.msBody>div{overflow:hidden}.msBody.open{grid-template-rows:1fr}
+.ah-strip{scroll-snap-type:none!important}

@@ -365,6 +365,33 @@
       root.querySelectorAll(".chip[data-bet]").forEach((x) => x.classList.toggle("on", x === c));
     }));
     root.querySelectorAll("[data-cat]").forEach((c) => c.addEventListener("click", () => { S.cat = c.dataset.cat; renderHome(); api("/api/leaderboard").then(renderLeaderboard).catch(() => {}); }));
+    (function arcadeLoop() {
+      const st = root.querySelector(".ah-strip");
+      if (!st || st.dataset.loop || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+      st.dataset.loop = "1";
+      const tiles = Array.from(st.children), n = tiles.length;
+      if (n < 3) return;
+      tiles.forEach((t) => { const c = t.cloneNode(true); c.dataset.clone = "1"; st.appendChild(c); });
+      st.querySelectorAll("[data-clone]").forEach((b) => b.addEventListener("click", () => { const f = HUB.arcadeGames && HUB.arcadeGames[b.dataset.ak]; f ? f() : HUB.openArcade(); }));
+      let hold = 0, pos = 0;
+      const stop = () => { hold = Date.now() + 3500; };
+      ["touchstart", "pointerdown", "wheel", "mouseenter"].forEach((ev) => st.addEventListener(ev, stop, { passive: true }));
+      st.addEventListener("scroll", () => { if (Date.now() > hold) return; pos = st.scrollLeft; }, { passive: true });
+      let last = 0;
+      const tick = (t) => {
+        if (!st.isConnected) return;
+        const dt = Math.min(64, t - last); last = t;
+        if (Date.now() > hold && document.visibilityState === "visible") {
+          const half = st.scrollWidth / 2;
+          if (Math.abs(st.scrollLeft - pos) > 2) pos = st.scrollLeft;
+          pos += dt * 0.03;
+          if (pos >= half) pos -= half;
+          st.scrollLeft = pos;
+        } else pos = st.scrollLeft;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    })();
     const ar = $("#h-arcade"); if (ar) ar.addEventListener("click", () => HUB.openArcade());
     root.querySelectorAll("[data-ak]").forEach((b) => b.addEventListener("click", () => { const f = HUB.arcadeGames && HUB.arcadeGames[b.dataset.ak]; f ? f() : HUB.openArcade(); }));
     const lv = $("#h-live"); if (lv) lv.addEventListener("click", () => HUB.openLive());
