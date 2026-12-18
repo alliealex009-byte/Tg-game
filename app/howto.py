@@ -53,6 +53,7 @@ HOWTO = {
                "10 rounds - the grid gets bigger and the emojis get more alike."],
     "imposter": ["Everyone except ONE player sees a secret word. The imposter only knows the category.", "In turn, give a one-word clue that proves you know the word. Then everyone votes for the imposter.",
                  "Caught imposters get one guess at the word. 3 rounds, the imposter changes every round."],
+    "empire": ["10 rounds. Each round pick ONE economy move (work, buy a shop/guard/gun, invest, cash out) and ONE hustle (rob, kill or lay low).", "Cash can be robbed or shot away; invested money is safe from thieves but markets can crash. Guards cut the chance that rob/kill works on you.", "A failed rob costs a fine; a failed kill loses your gun and sends you to hospital. Highest net worth after round 10 wins."],
     "truthdare": ["The bottle spins and picks a player. They choose Truth or Dare.", "Answer or do the dare in the group chat, then tap Done. Everyone else votes 👍 or 👎.",
                   "Approved = +3, skipped = -1. Everybody gets turns - most points wins."],
 }
