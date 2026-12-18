@@ -1,0 +1,91 @@
+/* v5.9 graphics pass: Tic-Tac-Toe, Rock-Paper-Scissors, Memory, Mastermind, Wordle, Chain Reaction, Click Rush,
+   Ping Play, Math Blitz, Would You Rather, Chat Clash, Pass the Bomb. CSS only - loaded last so it overrides. */
+
+/* ---------- shared bits ---------- */
+.cc-round{display:inline-block;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);opacity:1;letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+.gx-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 3px #0008}
+.gx-bar.big{height:16px}
+.gx-bar i{border-radius:999px;background:linear-gradient(90deg,#ff6b4a,#ffd24a 55%,#3ddc84);box-shadow:inset 0 2px 0 #fff5,0 0 10px #ffd24a55}
+.cr-row.me{background:linear-gradient(90deg,rgba(66,133,244,.18),transparent);border-radius:10px;padding:2px 6px;margin:0 -6px}
+.cr-row b{min-width:22px;text-align:right;font-variant-numeric:tabular-nums}
+.wd-in input{border-radius:14px;border:1.5px solid rgba(255,255,255,.22);background:rgba(0,0,0,.28);box-shadow:inset 0 2px 6px #0006;transition:border-color .2s,box-shadow .2s}
+.wd-in input:focus{outline:0;border-color:#4ade80;box-shadow:0 0 0 3px #4ade8033,inset 0 2px 6px #0006}
+.wd-in button{border-radius:14px;background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 4px 0 #0b5a2a,0 8px 14px #0006;font-size:15px}
+.wd-in button:active{transform:translateY(3px);box-shadow:0 1px 0 #0b5a2a}
+
+/* ---------- Tic-Tac-Toe ---------- */
+.ttt-board{gap:10px;padding:12px;border-radius:26px;background:linear-gradient(145deg,#1d2248,#10122b);border:1px solid #3a4286;box-shadow:0 14px 34px #000a,inset 0 1px 0 #ffffff22}
+.tcell{border-radius:18px;border:1px solid #ffffff1c;background:linear-gradient(160deg,#2a3068,#1a1e45);box-shadow:inset 0 2px 0 #ffffff1a,inset 0 -6px 12px #0006,0 4px 8px #0006;font-size:clamp(46px,16vw,72px);font-weight:900;line-height:1}
+.tcell.can{background:linear-gradient(160deg,#343c80,#222759);box-shadow:inset 0 2px 0 #ffffff26,inset 0 -6px 12px #0005,0 0 0 2px #fbbc0544,0 4px 8px #0006}
+.tcell.can:active{transform:scale(.94)}
+.tcell.X{color:#6fb1ff;text-shadow:0 0 14px #4285f4,0 0 30px #4285f4aa}
+.tcell.O{color:#ff7a6e;text-shadow:0 0 14px #ea4335,0 0 30px #ea4335aa}
+.tcell.win{background:linear-gradient(160deg,#1f7a44,#14532d);border-color:#4ade80;animation:p2win .9s ease-in-out infinite alternate}
+@keyframes p2win{from{box-shadow:0 0 6px #4ade80,inset 0 0 8px #4ade8055}to{box-shadow:0 0 22px #4ade80,inset 0 0 18px #4ade8077}}
+.tcell.new{animation:markpop .3s cubic-bezier(.2,1.6,.4,1)}
+.markchip{font-size:22px;font-weight:900;text-shadow:0 0 10px currentColor}
+
+/* ---------- Rock Paper Scissors ---------- */
+.rpsstage{min-height:210px;border-radius:24px;background:radial-gradient(circle at 50% 40%,#2a2f66,#12142e 70%);border:1px solid #3a4286;box-shadow:inset 0 0 40px #0008;padding:14px;width:100%}
+.rpsstage .big{font-size:22px;font-weight:900;letter-spacing:.02em}
+.rpsbtns{gap:12px;width:100%;justify-content:center}
+.rbtn{width:30%;max-width:112px;padding:14px 0 10px;border-radius:24px;border:0;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.35),0 12px 20px #0007,inset 0 2px 0 #ffffff44;transition:transform .12s,box-shadow .12s}
+.rbtn:nth-child(1){background:linear-gradient(160deg,#ff7a6e,#c2362a)}
+.rbtn:nth-child(2){background:linear-gradient(160deg,#6fb1ff,#2b5fb4)}
+.rbtn:nth-child(3){background:linear-gradient(160deg,#5be08f,#1b8a4a)}
+.rbtn span{font-size:52px;filter:drop-shadow(0 3px 3px #0006)}
+.rbtn i{color:#fff;font-weight:800;opacity:.9;font-size:12px}
+.rbtn:active{transform:translateY(5px) scale(.97);box-shadow:0 1px 0 rgba(0,0,0,.35),0 4px 8px #0007}
+.reveal{font-size:92px;gap:26px;text-shadow:0 6px 18px #000a}
+.reveal b{font-size:20px;color:#ffd24a;text-shadow:0 0 10px #ffd24a88}
+.verdict{font-size:26px;text-shadow:0 0 16px #ffd24a88}
+
+/* ---------- Memory ---------- */
+.mgrid{gap:10px;padding:12px;border-radius:24px;background:linear-gradient(145deg,#1a1f45,#0f1230);border:1px solid #3a4286;box-shadow:0 12px 30px #000a;box-sizing:content-box}
+.mb{background:radial-gradient(circle at 30% 25%,#8b7bff,#4a2fc2 60%,#2b1a7a);border:2px solid #ffffff3a;box-shadow:inset 0 2px 0 #ffffff55,inset 0 -8px 14px #0005,0 4px 8px #0006;font-size:32px;color:#ffffffa8;text-shadow:0 2px 6px #0008}
+.mf{background:linear-gradient(160deg,#fff,#e9edff);box-shadow:inset 0 -6px 10px #0001,0 4px 8px #0006;font-size:clamp(30px,10.5vw,48px)}
+.mcard.m .mf{background:linear-gradient(160deg,#f2fff0,#c8f5cf);box-shadow:0 0 18px var(--oc,#4ade80),inset 0 -6px 10px #0001;animation:p2match .5s ease-out}
+@keyframes p2match{0%{transform:rotateY(180deg) scale(1)}50%{transform:rotateY(180deg) scale(1.15)}100%{transform:rotateY(180deg) scale(1)}}
+.mi{transition:transform .42s cubic-bezier(.3,1.3,.5,1)}
+
+/* ---------- Mastermind ---------- */
+.gp-col{background:linear-gradient(160deg,#ffffff12,#ffffff05);border-radius:18px;border:2px solid #ffffff10;box-shadow:inset 0 1px 0 #ffffff14}
+.gp-col.turn{border-color:#4ade80;box-shadow:0 0 18px #4ade8044}
+.gp-row{height:26px;border-radius:10px}
+.gp-dot{width:19px;height:19px;border:1.5px solid #ffffff44;box-shadow:inset 0 -4px 5px #0006,inset 0 3px 3px #fff7,0 2px 3px #0006}
+.gp-row.empty .gp-dot{background:#0006!important;box-shadow:inset 0 2px 4px #000a}
+
+/* ---------- Wordle ---------- */
+.wd-c{width:34px;height:34px;border-radius:9px;border:2px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);box-shadow:inset 0 2px 4px #0006;font-size:17px;transition:transform .3s}
+.wd-c.g{background:linear-gradient(160deg,#22c55e,#15803d);border-color:#22c55e;box-shadow:0 0 10px #22c55e66,inset 0 2px 0 #fff4}
+.wd-c.y{background:linear-gradient(160deg,#eab308,#a16207);border-color:#eab308;box-shadow:0 0 10px #eab30866,inset 0 2px 0 #fff4}
+.wd-c.x{background:linear-gradient(160deg,#4b5563,#374151);border-color:#4b5563}
+.wd-g.me{background:linear-gradient(160deg,rgba(66,133,244,.22),rgba(66,133,244,.06));border-radius:16px;padding:8px}
+
+/* ---------- Chain Reaction ---------- */
+.cr2-grid{background:radial-gradient(circle at 50% 0,#1b2150,#0a0c1f 75%);gap:4px;border-radius:18px;padding:8px}
+.cr2-c{background:linear-gradient(160deg,#1f2550,#12162f);border:1px solid #2f3768;border-radius:10px;box-shadow:inset 0 2px 0 #ffffff12,inset 0 -4px 8px #0006}
+.cr2-c.ok{background:linear-gradient(160deg,#272e63,#171c3d)}
+.cr2-orbs i{box-shadow:0 0 10px var(--oc),inset -3px -3px 5px #0006,inset 2px 2px 3px #fff8}
+
+/* ---------- Click Rush / Ping Play ---------- */
+.cr-time{font-size:54px;background:linear-gradient(180deg,#fff,#ffd24a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 8px #0008)}
+.cr-btn{background:radial-gradient(circle at 35% 28%,#ffe082,#ff9800 55%,#e65100);box-shadow:0 10px 0 #a64400,0 18px 28px #000a,inset 0 4px 0 #fff6;font-size:44px;text-shadow:0 3px 6px #0006;letter-spacing:.04em}
+.cr-btn:active{transform:translateY(7px);box-shadow:0 3px 0 #a64400,0 6px 10px #000a,inset 0 4px 0 #fff6}
+.pg-pad{height:190px;border-radius:26px;font-size:26px;letter-spacing:.04em;text-shadow:0 3px 8px #0007;box-shadow:inset 0 4px 0 #ffffff33,inset 0 -10px 20px #0004,0 10px 24px #000a;transition:background .15s,box-shadow .15s}
+.pg-pad.wait{background:linear-gradient(160deg,#ef4444,#991b1b)}
+.pg-pad.go{background:linear-gradient(160deg,#4ade80,#15803d);box-shadow:0 0 40px #22c55e,inset 0 4px 0 #ffffff44;animation:p2go .35s ease-out}
+.pg-pad.foul{background:linear-gradient(160deg,#6b7280,#374151)}
+@keyframes p2go{0%{transform:scale(.96)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+
+/* ---------- Math Blitz / Chat Clash / Would You Rather ---------- */
+.cc-phrase{border-radius:20px;background:linear-gradient(160deg,#2a3068,#171b42);border:1px solid #4a54a8;box-shadow:0 10px 24px #0008,inset 0 1px 0 #ffffff22;padding:20px 16px;text-shadow:0 2px 8px #0006}
+.mb-q{font-size:40px;font-weight:900;letter-spacing:.04em;background:linear-gradient(160deg,#2b3a8c,#4a2fc2);}
+.wy-o{border:0;border-radius:22px;min-height:92px;font-size:18px;box-shadow:inset 0 3px 0 #ffffff33,inset 0 -8px 16px #0004,0 8px 18px #0008;text-shadow:0 2px 6px #0006;transition:transform .15s}
+.wy-o.a{background:linear-gradient(160deg,#4a8dff,#1e44a8)}.wy-o.b{background:linear-gradient(160deg,#ff7a4a,#b02e12)}
+.wy-o:active{transform:scale(.97)}.wy-o.sel{box-shadow:0 0 0 4px #fff,0 0 26px #fff8}
+.wy-or{font-weight:900;letter-spacing:.2em;color:#ffd24a;text-shadow:0 0 10px #ffd24a88}
+
+/* ---------- Pass the Bomb ---------- */
+.pd-ring{border-radius:50%;background:radial-gradient(circle,#2a1d3f 0 45%,#150f24 46%);border:2px dashed #ffffff22;box-shadow:inset 0 0 40px #000a}
+.pd-p{background:linear-gradient(160deg,#ffffff1a,#ffffff08);border:1px solid #ffffff1c;box-shadow:0 4px 10px #0006}
